@@ -50,6 +50,51 @@ let tools = [
 /// ⌘1…⌘9, ⌘0 — для первых десяти инструментов.
 func shortcutKey(_ index: Int) -> String? { index < 9 ? String(index + 1) : index == 9 ? "0" : nil }
 
+enum LauncherLanguage: String, CaseIterable {
+  case automatic = "auto"
+  case russian = "ru", english = "en", chinese = "zh-Hans", german = "de", french = "fr", arabic = "ar"
+
+  var name: String {
+    switch self {
+    case .automatic: "Как в macOS"
+    case .russian: "Русский" // l10n:skip — название языка на нём самом
+    case .english: "English"
+    case .chinese: "简体中文"
+    case .german: "Deutsch"
+    case .french: "Français"
+    case .arabic: "العربية"
+    }
+  }
+}
+
+struct LauncherLocalization {
+  let bundle: Bundle
+  let locale: Locale
+  let layoutDirection: LayoutDirection
+
+  init(language: LauncherLanguage) {
+    let code = language == .automatic ? Bundle.main.preferredLocalizations.first ?? "ru" : language.rawValue
+    bundle = Bundle.main.url(forResource: code, withExtension: "lproj").flatMap(Bundle.init(url:)) ?? .main
+    locale = Locale(identifier: code + (Locale.current.region.map { "_" + $0.identifier } ?? ""))
+    layoutDirection = Locale.Language(identifier: code).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
+  }
+
+  func callAsFunction(_ key: String) -> String {
+    bundle.localizedString(forKey: key, value: key, table: nil)
+  }
+}
+
+private struct LauncherLocalizationKey: EnvironmentKey {
+  static let defaultValue = LauncherLocalization(language: .automatic)
+}
+
+extension EnvironmentValues {
+  var launcherLocalization: LauncherLocalization {
+    get { self[LauncherLocalizationKey.self] }
+    set { self[LauncherLocalizationKey.self] = newValue }
+  }
+}
+
 func resourceImage(_ name: String) -> NSImage? {
   Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:))
 }
@@ -103,11 +148,12 @@ final class Store: ObservableObject {
 }
 
 struct ContentView: View {
-  @EnvironmentObject var store: Store
+  @AppStorage("LauncherLanguage") private var language = LauncherLanguage.automatic
 
   var body: some View {
+    let text = LauncherLocalization(language: language)
     VStack(spacing: 0) {
-      header
+      header(text)
       // Три колонки: инструментов много, в одну-две колонки окно не помещается на экран ноутбука.
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3),
                 spacing: 12) {
@@ -117,9 +163,12 @@ struct ContentView: View {
     }
     .frame(width: 1180)
     .fixedSize(horizontal: false, vertical: true)
+    .environment(\.launcherLocalization, text)
+    .environment(\.locale, text.locale)
+    .environment(\.layoutDirection, text.layoutDirection)
   }
 
-  var header: some View {
+  private func header(_ text: LauncherLocalization) -> some View {
     HStack(spacing: 18) {
       if let hero = resourceImage("hero") {
         Image(nsImage: hero).resizable().interpolation(.high).frame(width: 128, height: 128)
@@ -127,14 +176,14 @@ struct ContentView: View {
       VStack(alignment: .leading, spacing: 6) {
         Text("Mom's Tool Toys").font(.system(size: 30, weight: .bold, design: .rounded))
           .foregroundStyle(dark ? .white : Color(red: 0.16, green: 0.10, blue: 0.20))
-        Text("Маленькие инструменты для домашнего Mac").font(.title3)
+        Text(text("Маленькие инструменты для домашнего Mac")).font(.title3)
           .foregroundStyle(dark ? Color.white.opacity(0.78) : Color(red: 0.36, green: 0.30, blue: 0.42))
         HStack(spacing: 16) {
           Link(destination: URL(string: "https://github.com/kitarasenka/moms-tool-toys")!) {
             Label("GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
           }
           Link(destination: URL(string: "https://t.me/marstut")!) {
-            Label("Telegram разработчика @marstut", systemImage: "paperplane.fill")
+            Label(text("Telegram разработчика @marstut"), systemImage: "paperplane.fill")
           }
         }
         .font(.callout.weight(.medium))
@@ -142,7 +191,16 @@ struct ContentView: View {
         .foregroundStyle(dark ? Color(red: 1, green: 0.72, blue: 0.84) : Color(red: 0.76, green: 0.15, blue: 0.42))
         .padding(.top, 4)
       }
-      Spacer(minLength: 0)
+      Spacer(minLength: 12)
+      Picker(selection: $language) {
+        ForEach(LauncherLanguage.allCases, id: \.self) { option in
+          Text(option == .automatic ? text(option.name) : option.name).tag(option)
+        }
+      } label: {
+        Label(text("Язык"), systemImage: "globe")
+      }
+      .pickerStyle(.menu)
+      .fixedSize()
     }
     .padding(.horizontal, 24)
     .padding(.top, 4)
@@ -161,6 +219,7 @@ struct ContentView: View {
 
 struct ToolRow: View {
   @EnvironmentObject var store: Store
+  @Environment(\.launcherLocalization) private var text
   let tool: Tool
   let index: Int
 
@@ -182,13 +241,13 @@ struct ToolRow: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(tool.name).font(.title2.weight(.semibold)).lineLimit(1)
         status
-        Text(tool.blurb).font(.callout).foregroundStyle(.secondary)
+        Text(text(tool.blurb)).font(.callout).foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
 
       Spacer(minLength: 8)
 
-      Button(running ? "Показать" : "Открыть") { store.open(tool) }
+      Button(text(running ? "Показать" : "Открыть")) { store.open(tool) }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
         .disabled(!installed)
@@ -199,22 +258,22 @@ struct ToolRow: View {
     .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator))
     .contextMenu {
-      Button("Открыть") { store.open(tool) }.disabled(!installed)
-      Button("Завершить") { store.quit(tool) }.disabled(!running)
+      Button(text("Открыть")) { store.open(tool) }.disabled(!installed)
+      Button(text("Завершить")) { store.quit(tool) }.disabled(!running)
       Divider()
-      Button("Показать в Finder") { store.reveal(tool) }.disabled(!installed)
+      Button(text("Показать в Finder")) { store.reveal(tool) }.disabled(!installed)
     }
   }
 
   @ViewBuilder var status: some View {
     if !installed {
-      Label("не установлено", systemImage: "exclamationmark.triangle.fill")
+      Label(text("не установлено"), systemImage: "exclamationmark.triangle.fill")
         .font(.caption).foregroundStyle(.orange)
-        .help("Запустите ./install.sh в папке проекта")
+        .help(text("Запустите ./install.sh в папке проекта"))
     } else if running {
       HStack(spacing: 4) {
         Circle().fill(.green).frame(width: 7, height: 7)
-        Text("запущено").font(.caption).foregroundStyle(.secondary)
+        Text(text("запущено")).font(.caption).foregroundStyle(.secondary)
       }
     }
   }

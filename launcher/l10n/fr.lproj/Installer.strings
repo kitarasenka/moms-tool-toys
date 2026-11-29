@@ -1,0 +1,17 @@
+"choose_language" = "Choisissez la langue du programme d’installation et du lanceur.";
+"automatic" = "Comme macOS";
+"selection" = "Langue";
+"invalid_choice" = "Choisissez un numéro ou saisissez un code de langue.";
+"title" = "Installer Mom’s Tool Toys";
+"pause" = "Appuyez sur une touche pour fermer la fenêtre…";
+"xcode_required" = "Les outils de ligne de commande Apple sont nécessaires pour compiler les apps.";
+"xcode_steps" = "Cliquez sur « Installer » dans la fenêtre de macOS. Une fois l’installation terminée, rouvrez ce fichier.";
+"node_required" = "WifiMom nécessite Node.js.";
+"node_steps" = "Installez la version LTS depuis https://nodejs.org, puis rouvrez ce fichier.";
+"launching" = "Ouverture de Mom’s Tool Toys…";
+"install_failed" = "L’installation a échoué. Consultez les détails ci-dessus.";
+"installing" = "Installation de %s…";
+"installed" = "Installé : %s";
+"complete" = "Installation terminée. Ouvrez Mom’s Tool Toys dans le dossier Applications.";
+"usage" = "Utilisation : ./install.sh [--language auto|ru|en|zh-Hans|de|fr|ar]";
+"invalid_arguments" = "Argument ou code de langue invalide : %s";

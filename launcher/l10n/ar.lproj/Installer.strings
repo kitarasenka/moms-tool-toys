@@ -1,0 +1,17 @@
+"choose_language" = "اختر لغة المثبّت ومشغّل الأدوات.";
+"automatic" = "مثل macOS";
+"selection" = "اللغة";
+"invalid_choice" = "اختر رقمًا أو أدخل رمز اللغة.";
+"title" = "تثبيت Mom’s Tool Toys";
+"pause" = "اضغط على أي مفتاح لإغلاق النافذة…";
+"xcode_required" = "يلزم تثبيت أدوات سطر الأوامر من Apple لبناء التطبيقات.";
+"xcode_steps" = "انقر على «تثبيت» في نافذة macOS. عند اكتمال التثبيت، افتح هذا الملف مجددًا.";
+"node_required" = "يتطلب WifiMom تثبيت Node.js.";
+"node_steps" = "ثبّت إصدار LTS من https://nodejs.org ثم افتح هذا الملف مجددًا.";
+"launching" = "جارٍ فتح Mom’s Tool Toys…";
+"install_failed" = "لم يكتمل التثبيت. راجع التفاصيل أعلاه.";
+"installing" = "جارٍ تثبيت %s…";
+"installed" = "تم التثبيت: %s";
+"complete" = "اكتمل التثبيت. افتح Mom’s Tool Toys من مجلد التطبيقات.";
+"usage" = "الاستخدام: ./install.sh [--language auto|ru|en|zh-Hans|de|fr|ar]";
+"invalid_arguments" = "وسيطة أو رمز لغة غير صالح: %s";

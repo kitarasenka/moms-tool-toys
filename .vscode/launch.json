@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:moms-tool-toys}/batterymom",
+            "name": "Debug BatteryMom (batterymom)",
+            "target": "BatteryMom",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug BatteryMom (batterymom)"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:moms-tool-toys}/batterymom",
+            "name": "Release BatteryMom (batterymom)",
+            "target": "BatteryMom",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release BatteryMom (batterymom)"
+        }
+    ]
+}

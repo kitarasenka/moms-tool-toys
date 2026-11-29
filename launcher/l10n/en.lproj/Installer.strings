@@ -1,0 +1,17 @@
+"choose_language" = "Choose a language for the installer and launcher.";
+"automatic" = "Same as macOS";
+"selection" = "Language";
+"invalid_choice" = "Choose a number or enter a language code.";
+"title" = "Install Mom’s Tool Toys";
+"pause" = "Press any key to close this window…";
+"xcode_required" = "Apple Command Line Tools are required to build the apps.";
+"xcode_steps" = "Click Install in the macOS dialog. When installation is complete, open this file again.";
+"node_required" = "WifiMom requires Node.js.";
+"node_steps" = "Install the LTS version from https://nodejs.org, then open this file again.";
+"launching" = "Opening Mom’s Tool Toys…";
+"install_failed" = "Installation could not finish. See the details above.";
+"installing" = "Installing %s…";
+"installed" = "Installed: %s";
+"complete" = "Installation complete. Open Mom’s Tool Toys from Applications.";
+"usage" = "Usage: ./install.sh [--language auto|ru|en|zh-Hans|de|fr|ar]";
+"invalid_arguments" = "Invalid argument or language code: %s";

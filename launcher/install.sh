@@ -32,6 +32,9 @@ for t in cleanermom diskmom privacymom batterymom clipmom helpmom safetymom keym
   sips -z 256 256 "$ROOT/$t/Resources/AppIcon.png" --out "$B/Resources/$t.png" >/dev/null
 done
 
+# Переводы интерфейса. По умолчанию используется язык macOS, выбор можно изменить в лаунчере.
+cp -R "$HERE"/l10n/*.lproj "$B/Resources/"
+
 cat > "$B/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -44,6 +47,7 @@ cat > "$B/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleDevelopmentRegion</key><string>ru</string>
+  <key>CFBundleLocalizations</key><array><string>ru</string><string>en</string><string>zh-Hans</string><string>de</string><string>fr</string><string>ar</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>

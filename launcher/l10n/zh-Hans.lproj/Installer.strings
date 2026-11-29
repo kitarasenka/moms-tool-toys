@@ -1,0 +1,17 @@
+"choose_language" = "请选择安装程序和启动器的语言。";
+"automatic" = "跟随 macOS";
+"selection" = "语言";
+"invalid_choice" = "请选择编号或输入语言代码。";
+"title" = "安装 Mom’s Tool Toys";
+"pause" = "按任意键关闭窗口…";
+"xcode_required" = "构建这些 App 需要 Apple 命令行工具。";
+"xcode_steps" = "在 macOS 对话框中点按“安装”。安装完成后，再次打开此文件。";
+"node_required" = "WifiMom 需要 Node.js。";
+"node_steps" = "请从 https://nodejs.org 安装 LTS 版本，然后重新打开此文件。";
+"launching" = "正在打开 Mom’s Tool Toys…";
+"install_failed" = "安装未完成。请查看上方的错误详情。";
+"installing" = "正在安装 %s…";
+"installed" = "已安装：%s";
+"complete" = "安装完成。请从“应用程序”文件夹打开 Mom’s Tool Toys。";
+"usage" = "用法：./install.sh [--language auto|ru|en|zh-Hans|de|fr|ar]";
+"invalid_arguments" = "参数或语言代码无效：%s";
