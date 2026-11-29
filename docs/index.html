@@ -23,12 +23,12 @@ const LANG = (() => {
 const LOCALE = {ru: 'ru-RU', en: 'en-US', 'zh-Hans': 'zh-CN', de: 'de-DE', fr: 'fr-FR', ar: 'ar-u-nu-latn'}[LANG];
 document.documentElement.lang = LANG;
 document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
-var I18N = {};
+var I18N = {}, I18N_EN = {};
 window.__missing = new Set();
-/** Перевод: T("Открываем {0}…", name). Ключ — русский текст; нет перевода — остаётся русский. */
+/** Перевод: T("Открываем {0}…", name). Ключ — русский текст; нет перевода — английский, нет и его — русский. */
 function T(key, ...args) {
   let s = key;
-  if (LANG !== 'ru') { const v = I18N[key]; if (typeof v === 'string') s = v; else window.__missing.add(key); }
+  if (LANG !== 'ru') { const v = I18N[key] ?? I18N_EN[key]; if (typeof v === 'string') s = v; if (!(key in I18N)) window.__missing.add(key); }
   return args.length ? s.replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
 }
 /** Множественное число: TP("{0} сайт|{0} сайта|{0} сайтов", n) — русские формы one|few|many через «|»;
@@ -36,15 +36,17 @@ function T(key, ...args) {
 function TP(key, n, ...args) {
   const cat = new Intl.PluralRules(LANG === 'zh-Hans' ? 'zh' : LANG).select(n);
   let s;
-  if (LANG === 'ru' || typeof I18N[key] !== 'object') {
-    if (LANG !== 'ru') window.__missing.add(key);
-    const f = key.split('|'); s = f[{one: 0, few: 1, many: 2}[new Intl.PluralRules('ru').select(n)] ?? 1];
-  } else s = I18N[key][cat] ?? I18N[key].other;
+  if (LANG !== 'ru' && typeof I18N[key] !== 'object') window.__missing.add(key);
+  if (LANG !== 'ru' && typeof I18N[key] === 'object') s = I18N[key][cat] ?? I18N[key].other;
+  else if (LANG !== 'ru' && typeof I18N_EN[key] === 'object') s = I18N_EN[key][new Intl.PluralRules('en').select(n)] ?? I18N_EN[key].other;
+  else { const f = key.split('|'); s = f[{one: 0, few: 1, many: 2}[new Intl.PluralRules('ru').select(n)] ?? 1]; }
   return [n, ...args].reduce((a, v, i) => a.replaceAll(`{${i}}`, v), s);
 }
 /** Идентификатор-строка (не переводится здесь, но переводится при показе через T(k)) — метка для проверки словарей. */
 const K = s => s;
-if (LANG !== 'ru') document.write(`<script src="i18n/${LANG}.js"><\/script>`);
+/* Сначала английский — запасной словарь для ключей, которых ещё нет в выбранном языке. */
+if (LANG !== 'ru') document.write(`<script src="i18n/en.js"><\/script><script>I18N_EN = I18N; I18N = {};<\/script>` +
+  (LANG === 'en' ? '<script>I18N = I18N_EN;<\/script>' : `<script src="i18n/${LANG}.js"><\/script>`));
 </script>
 <style>
 :root{

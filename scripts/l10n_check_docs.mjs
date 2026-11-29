@@ -33,7 +33,7 @@ if (process.argv.includes('--dump')) {
 
 const problems = [];
 const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
-const cyrOutsideQuotes = s => CYR.test(s.replace(/«[^»]*»|“[^”]*”|"[^"]*"|<code>[\s\S]*?<\/code>/g, ''));
+const cyrOutsideQuotes = s => CYR.test(s.replace(/«[^»]*»|“[^”]*”|„[^“]*“|"[^"]*"|<code>[\s\S]*?<\/code>/g, ''));
 for (const lang of LANGS) {
   const file = path.join(root, 'i18n', `${lang}.js`);
   if (!fs.existsSync(file)) { problems.push(`[${lang}] нет файла ${file}`); continue; }
