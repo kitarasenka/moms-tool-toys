@@ -9,6 +9,7 @@
 "Проверка Mac: защита включена ли, резервные копии, расширения и спам-уведомления браузеров, прокси и DNS." = "Mac checkup: is protection on, backups, browser extensions and spam notifications, proxy and DNS.";
 "Раскладка: исправить «ghbdtn» на «привет» одним сочетанием, язык и Caps Lock видно у курсора." = "Keyboard layout: turn «ghbdtn» into «привет» with one shortcut, see the language and Caps Lock by the cursor.";
 "Порядок на Рабочем столе: снимки экрана — по папкам месяцев, старые установщики из Загрузок — в Корзину." = "Tidy Desktop: screenshots into monthly folders, old installers from Downloads to the Trash.";
+"Время работы: счётчик поверх окон, полоска до цели дня из зелёного в фиолетовый, Mac не засыпает, история по дням." = "Work time: a floating timer, a bar toward your daily goal that turns green, then purple, the Mac stays awake, history by day.";
 "Маленькие инструменты для домашнего Mac" = "Little tools for the home Mac";
 "Telegram разработчика @marstut" = "Developer's Telegram @marstut";
 "Показать" = "Show";

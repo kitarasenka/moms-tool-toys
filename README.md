@@ -19,6 +19,7 @@
 | [safetymom/](safetymom/) | SafetyMom | Проверка Mac светофором: обновления, FileVault, файрвол, Gatekeeper, Time Machine, пароль после сна, удалённый доступ; сайты с разрешёнными уведомлениями (откуда «Ваш Mac заражён!») с запретом в один клик, подозрительные расширения браузеров, прокси, DNS, hosts и профили. Подробности — [safetymom/README.md](safetymom/README.md). |
 | [keymom/](keymom/) | KeyMom | Раскладка: «ghbdtn» → «привет» по ⇧⌘ Пробел в любом приложении (выделение или последнее слово, раскладка переключается сама), окно для длинных текстов, RU/EN в строке меню и у курсора, предупреждение о Caps Lock в поле пароля. Подробности — [keymom/README.md](keymom/README.md). |
 | [desktopmom/](desktopmom/) | DesktopMom | Порядок на Рабочем столе и в Загрузках: раскладывает снимки экрана по папкам месяцев, убирает остальное по типам, находит установщики уже установленных приложений и давно забытые файлы; журнал с «Вернуть». Подробности — [desktopmom/README.md](desktopmom/README.md). |
+| [timemom/](timemom/) | TimeMom | Время работы: плашка-счётчик поверх окон, полоска до цели дня (от бордового к тёмно-зелёному, сверх цели — фиолетовый), пока идёт счёт — Mac не засыпает; пауза при блокировке и бездействии, история по дням, автозапуск. Подробности — [timemom/README.md](timemom/README.md). |
 | [launcher/](launcher/) | Mom's Tool Toys | Общий запуск: окно с карточками инструментов (Wifi, Perf, Cleaner…), видно, что запущено; ⌘1…⌘9 и ⌘0 — открыть инструмент; в шапке — GitHub и Telegram разработчика [@marstut](https://t.me/marstut). |
 
 ## Установка
@@ -45,7 +46,7 @@
 wifimom/app/install.sh          # WifiMom.app → /Applications; CLI: wifimom (ссылка в ~/.local/bin)
 perfmom/Scripts/build_app.sh    # perfmom/build/PerfMom.app (в /Applications кладёт ./install.sh)
 <tool>/Scripts/build_app.sh     # cleanermom, diskmom, privacymom, batterymom, clipmom, helpmom,
-                                # safetymom, keymom, desktopmom → <tool>/build/<App>.app
+                                # safetymom, keymom, desktopmom, timemom → <tool>/build/<App>.app
                                 # (в /Applications их кладёт ./install.sh)
 launcher/install.sh             # Mom's Tool Toys.app → /Applications
 ```

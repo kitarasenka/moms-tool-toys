@@ -70,7 +70,7 @@ for spec in "cleanermom CleanerMom local.cleanermom" "diskmom DiskMom local.disk
             "privacymom PrivacyMom local.privacymom" "batterymom BatteryMom local.batterymom" \
             "clipmom ClipMom local.clipmom" "helpmom HelpMom local.helpmom" \
             "safetymom SafetyMom local.safetymom" "keymom KeyMom local.keymom" \
-            "desktopmom DesktopMom local.desktopmom"; do
+            "desktopmom DesktopMom local.desktopmom" "timemom TimeMom local.timemom"; do
   set -- $spec
   installer_message installing "$2"
   run_step "$ROOT/$1/Scripts/build_app.sh"

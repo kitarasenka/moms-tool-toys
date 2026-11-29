@@ -15,14 +15,15 @@ One repo, independent macOS tools — no shared code, each builds on its own:
   helper, FaceTime/Messages/Telegram helpers, cheat-sheets that open sibling tools), `safetymom/` (SafetyMom:
   security traffic light, browser notification spam + extensions, proxy/DNS/hosts/profiles), `keymom/`
   (KeyMom: fix wrong-layout text ЙЦУКЕН↔QWERTY by ⇧⌘Space via AX/⌘C⌘V, RU/EN + Caps Lock indicator),
-  `desktopmom/` (DesktopMom: screenshots into month folders, stale installers in Downloads, undo log)
-  — same SwiftPM layout as cleanermom,
+  `desktopmom/` (DesktopMom: screenshots into month folders, stale installers in Downloads, undo log),
+  `timemom/` (TimeMom: floating work timer panel, colored goal bar, IOPM no-sleep while counting, history by day,
+  login item) — same SwiftPM layout as cleanermom,
   each with `--selftest` (sandboxed; never touches real user data or `NSPasteboard.general`). Details in
   each `README.md`.
 - `launcher/` — «Mom's Tool Toys.app», single-file SwiftUI launcher. Knows tools only by bundle id
   (`tools` in `main.swift`: `local.wifimom`, `local.perfmon.app`, `local.cleanermom`, `local.diskmom`,
   `local.privacymom`, `local.batterymom`, `local.clipmom`, `local.helpmom`, `local.safetymom`, `local.keymom`,
-  `local.desktopmom` — PerfMom kept its pre-rename id so settings and the
+  `local.desktopmom`, `local.timemom` — PerfMom kept its pre-rename id so settings and the
   System Events permission survive) — adding a tool = new entry there +
   its icon copied in `launcher/install.sh`. Root `./install.sh` installs all of them into /Applications.
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mom's Tool Toys</title>
-<meta name="description" data-i18n-content content="Одиннадцать маленьких приложений для домашнего Mac: Wi-Fi, производительность, уборка, диски, приватность, батарея, буфер обмена, помощь, безопасность, раскладка и порядок на столе. Попробуйте каждое прямо на странице.">
+<meta name="description" data-i18n-content content="Двенадцать маленьких приложений для домашнего Mac: Wi-Fi, производительность, уборка, диски, приватность, батарея, буфер обмена, помощь, безопасность, раскладка, порядок на столе и время работы. Попробуйте каждое прямо на странице.">
 <link rel="icon" href="img/launcher.png">
 <script>
 /* Язык страницы: ?lang= → сохранённый выбор → языки браузера → ru. Русский — исходный текст (ключи), для остальных
@@ -97,10 +97,10 @@ h2{font-size:clamp(28px,4vw,38px);letter-spacing:-.02em;margin:0 0 8px}
 .sub{color:var(--ink2);margin:0 0 24px;font-size:18px}
 
 /* dock */
-.dock{display:flex;gap:6px;overflow-x:auto;padding:8px;margin:0 -8px 18px;scrollbar-width:none}
+.dock{display:flex;gap:4px;overflow-x:auto;padding:8px;margin:0 -8px 18px;scrollbar-width:none}
 .dock::-webkit-scrollbar{display:none}
-.dock button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:96px;padding:10px 4px;border:0;border-radius:18px;background:transparent;cursor:pointer;font-size:13px;color:var(--ink2);transition:background .15s,transform .15s}
-.dock button img{width:56px;height:56px;border-radius:14px;transition:transform .2s}
+.dock button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:78px;padding:10px 4px;border:0;border-radius:18px;background:transparent;cursor:pointer;font-size:13px;color:var(--ink2);transition:background .15s,transform .15s}
+.dock button img{width:52px;height:52px;border-radius:14px;transition:transform .2s}
 .dock button:hover img{transform:translateY(-3px) scale(1.06)}
 .dock button[aria-selected="true"]{background:var(--bg2);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
 
@@ -210,6 +210,10 @@ details.tree .kids{padding-left:18px}
 footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center}
 
 /* Key */
+.tmdesk{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:12px;border-radius:12px;background:linear-gradient(135deg,#5b8def,#9b6fd8 55%,#e08aa8)}
+.tmdesk>.muted{color:rgba(255,255,255,.85)}
+.tmp{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:13px;background:rgba(23,23,23,.88);border:1.2px solid;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:grab}
+.tmp button{width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:10px;cursor:pointer;flex:0 0 auto}
 .kbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;background:var(--bar);border-radius:8px;padding:5px 12px;font-size:12.5px;margin-bottom:12px;color:var(--ink2)}
 .kind{font-weight:800;color:var(--ink);padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--blue) 22%,transparent);transition:background .2s}
 .kind.caps{background:color-mix(in srgb,var(--warn) 32%,transparent)}
@@ -261,7 +265,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center}
   <header class="hero">
     <div>
       <h1>Mom's <span>Tool Toys</span></h1>
-      <p class="lead" data-i18n>Одиннадцать маленьких приложений для домашнего Mac и одно окно, чтобы их запускать. Wi-Fi, скорость, уборка, диски, приватность, батарея, буфер обмена, помощь, безопасность, раскладка и порядок на столе — понятно и без лишнего.</p>
+      <p class="lead" data-i18n>Двенадцать маленьких приложений для домашнего Mac и одно окно, чтобы их запускать. Wi-Fi, скорость, уборка, диски, приватность, батарея, буфер обмена, помощь, безопасность, раскладка, порядок на столе и время работы — понятно и без лишнего.</p>
       <div class="btns">
         <a class="btn" href="#demo" data-i18n>Попробовать на странице ↓</a>
         <a class="btn ghost" href="https://github.com/kitarasenka/moms-tool-toys" data-i18n>Исходники на GitHub</a>
@@ -1558,6 +1562,89 @@ function deskJournal(p) {
   draw();
 }
 
+/* ================= Time ================= */
+const TM_STD = ['#7a1027', '#e02b21', '#f7801f', '#f5c72e', '#1a803d'], TM_OVER = '#8f45db';
+const tm = {sec: 4 * 3600 + 47 * 60, run: true, goal: 8, stops: [...TM_STD], over: TM_OVER, awake: 'display', lock: true, idle: false, overlay: true, login: true, fast: false};
+const tmHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+/** Цвет полоски для доли цели: 0…1 — по пяти точкам (бордовый → зелёный), больше 1 — переработка. */
+function tmColor(f) {
+  if (f > 1) return tm.over;
+  const x = Math.max(0, f) * 4, i = Math.min(3, Math.floor(x)), t = x - i, a = tmHex(tm.stops[i]), b = tmHex(tm.stops[i + 1]);
+  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+}
+const tmClock = (s, sec = true) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = p2(Math.floor(s / 60) % 60); return sec ? `${h}:${m}:${p2(s % 60)}` : `${h}:${m}`; };
+const tmDur = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? (m ? T('{0} ч {1} мин', h, m) : T('{0} ч', h)) : T('{0} мин', m); };
+const tmBar = (f, h = 10, track = 'var(--track)') => `<div style="height:${h}px;border-radius:${h}px;background:${track};overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.max(f > 0 ? 3 : 0, f * 100))}%;background:${tmColor(f)};border-radius:${h}px;transition:width .4s,background .4s"></div></div>`;
+const tmPlaque = () => { const f = tm.sec / (tm.goal * 3600); return `<div class="tmp" style="border-color:${tm.run ? tmColor(f) : 'rgba(255,255,255,.2)'};filter:saturate(${tm.run ? 1 : .35})"><button id="tmPP" title="${tm.run ? T('Пауза') : T('Продолжить')}">${tm.run ? '❚❚' : '▶'}</button>
+  <div style="width:122px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px;font-variant-numeric:tabular-nums">${tmClock(tm.sec)}</b><span style="font-size:10px;opacity:.75">${Math.round(f * 100)} %</span></div>${tmBar(f, 5, 'rgba(255,255,255,.16)')}</div></div>`; };
+function timeToday(p) {
+  tools(`<button class="ui-btn" id="tmRun"></button> <button class="ui-btn" id="tmFast"></button>`);
+  const draw = () => {
+    const f = tm.sec / (tm.goal * 3600), col = tmColor(f), over = f > 1, w = 84;
+    const x = f <= 1 ? w * f : w + 16 * Math.min((f - 1) / .5, 1);
+    const marks = [0, 2, 4, 6].filter(h => h < tm.goal - .7).concat(tm.goal);
+    $('#tmRun').textContent = tm.run ? T('Пауза') : T('Старт');
+    $('#tmFast').textContent = tm.fast ? T('Обычная скорость') : T('Перемотать день ⏩');
+    p.innerHTML = `<div class="tmdesk"><span class="muted" style="font-size:12px">${T('Так плашка висит поверх любых окон')}</span>${tmPlaque()}</div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:14px 0 10px"><div><div style="font-size:46px;font-weight:700;color:${col};font-variant-numeric:tabular-nums;line-height:1.1">${tmClock(tm.sec)}</div>
+      <div class="muted" style="font-size:15px">${T('из {0} · {1} %', tmDur(tm.goal * 3600), Math.round(f * 100))}</div></div></div>
+      ${tmBar(f, 16)}
+      <div style="position:relative;margin:14px 0 4px;height:30px"><div style="position:absolute;left:0;top:12px;width:${w}%;height:14px;border-radius:5px;background:linear-gradient(90deg,${tm.stops.join(',')})"></div><div style="position:absolute;left:calc(${w}% + 3px);right:0;top:12px;height:14px;border-radius:5px;background:${tm.over}"></div>
+      <div style="position:absolute;top:-2px;left:calc(${x}% - 6px);font-size:12px;transition:left .4s">▼</div></div>
+      <div style="position:relative;height:14px;font-size:11px" class="muted">${marks.map(h => `<span style="position:absolute;left:${w * h / tm.goal}%;transform:translateX(-50%)">${h}</span>`).join('')}<span style="position:absolute;left:${w + 8}%;transform:translateX(-50%);color:${tm.over}">${T('сверх цели')}</span></div>
+      <div class="cards" style="margin-top:14px"><div class="card"><div class="k">${over ? T('Сверх цели') : T('До цели')}</div><div class="v" style="font-size:18px${over ? ';color:' + tm.over : ''}">${tmDur(Math.abs(tm.goal * 3600 - tm.sec))}</div></div>
+      <div class="card"><div class="k">${T('Начало дня')}</div><div class="v" style="font-size:18px">9:05</div></div>
+      <div class="card"><div class="k">${T('Сон Mac')}</div><div class="v" style="font-size:18px">${tm.run && tm.awake !== 'off' ? (tm.awake === 'display' ? T('Экран не гаснет') : T('Mac не уснёт')) : T('Как обычно')}</div></div></div>`;
+    $('#tmPP').onclick = () => { tm.run = !tm.run; draw(); };
+  };
+  $('#tmRun').onclick = () => { tm.run = !tm.run; draw(); };
+  $('#tmFast').onclick = () => { tm.fast = !tm.fast; if (tm.fast) tm.run = true; draw(); };
+  draw();
+  every(() => { if (tm.run) { tm.sec += tm.fast ? 300 : 1; if (tm.sec > tm.goal * 3600 * 1.45) { tm.sec = 20 * 60; tm.fast = false; toast(T('Новый день — счёт с нуля')); } draw(); } }, 1000 / (tm.fast ? 4 : 1));
+}
+const tmDays = (() => {
+  const out = [], d = new Date(); d.setHours(0, 0, 0, 0);
+  for (let i = 29; i >= 1; i--) {
+    const day = new Date(d - i * 864e5), we = day.getDay() === 0 || day.getDay() === 6;
+    out.push({day, sec: we ? (Math.random() < .25 ? rnd(1, 3) * 3600 : 0) : rnd(4.5, 10) * 3600});
+  }
+  return out;
+})();
+function timeHistory(p) {
+  tools('');
+  const days = tmDays.concat({day: new Date(), sec: tm.sec}), goal = tm.goal * 3600, max = Math.max(goal * 1.25, ...days.map(x => x.sec));
+  const worked = days.filter(x => x.sec > 60), sum = worked.reduce((a, x) => a + x.sec, 0);
+  const W = 600, H = 190, bw = W / days.length;
+  p.innerHTML = `<div class="cards"><div class="card"><div class="k">${T('Всего')}</div><div class="v" style="font-size:18px">${tmDur(sum)}</div></div><div class="card"><div class="k">${T('В среднем за рабочий день')}</div><div class="v" style="font-size:18px">${tmDur(sum / worked.length)}</div></div>
+    <div class="card"><div class="k">${T('Цель выполнена')}</div><div class="v" style="font-size:18px">${worked.filter(x => x.sec >= goal).length} / ${worked.length}</div></div><div class="card"><div class="k">${T('С переработкой')}</div><div class="v" style="font-size:18px">${worked.filter(x => x.sec > goal + 59).length}</div></div></div>
+    <svg viewBox="0 0 ${W} ${H + 4}" style="width:100%;height:210px;margin:12px 0;background:var(--side);border-radius:10px;display:block">${days.map((x, i) => `<rect x="${i * bw + 2}" y="${H - x.sec / max * (H - 10)}" width="${bw - 4}" height="${x.sec / max * (H - 10)}" rx="3" fill="${tmColor(x.sec / goal)}"><title>${x.day.toLocaleDateString(LOCALE, {day: 'numeric', month: 'short'})}: ${tmDur(x.sec)}</title></rect>`).join('')}
+    <line x1="0" x2="${W}" y1="${H - goal / max * (H - 10)}" y2="${H - goal / max * (H - 10)}" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="6" y="${H - goal / max * (H - 10) - 5}" style="font-size:11px;fill:var(--muted)">${T('цель {0}', tmDur(goal))}</text></svg>
+    <div class="list">${days.slice().reverse().filter(x => x.sec > 0).slice(0, 8).map((x, i) => `<div class="item"><span style="width:130px">${i === 0 ? T('Сегодня') : x.day.toLocaleDateString(LOCALE, {weekday: 'short', day: 'numeric', month: 'short'})}</span><span class="grow">${tmBar(x.sec / goal, 8)}</span><b style="width:92px;text-align:right;${x.sec > goal ? 'color:' + tm.over : ''}">${tmDur(x.sec)}</b></div>`).join('')}</div>`;
+}
+function timeSettings(p) {
+  tools('');
+  const names = [T('Начало дня'), '25 %', '50 %', '75 %', T('Цель')];
+  const draw = () => {
+    const prev = [.06, .25, .5, .75, 1, 1.2];
+    p.innerHTML = `<div class="list">
+      <div class="item" style="display:block"><div class="ttl" style="margin-bottom:8px">${T('Цель на день')}</div><div class="seg" id="tmGoal">${[6, 7, 8, 9, 10].map(h => `<button data-h="${h}" class="${h === tm.goal ? 'on' : ''}">${tmDur(h * 3600)}</button>`).join('')}</div>
+        <div class="meta" style="margin-top:6px">${T('Полоска заполняется к этой цели: чем ближе, тем «зеленее». Всё, что сверх неё за сутки, — цвет переработки.')}</div></div>
+      <div class="item" style="display:block"><div class="ttl" style="margin-bottom:8px">${T('Цвета полоски')}</div>
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px">${prev.map(f => `<div>${tmBar(f, 8)}<div class="muted" style="font-size:11px;text-align:center;margin-top:3px">${tmClock(f * tm.goal * 3600, false)}</div></div>`).join('')}</div>
+        <div class="row" style="flex-wrap:wrap;gap:12px">${names.map((n, i) => `<label class="row" style="gap:6px;font-size:13px"><input type="color" data-i="${i}" value="${tm.stops[i]}">${n}</label>`).join('')}<label class="row" style="gap:6px;font-size:13px"><input type="color" data-i="over" value="${tm.over}">${T('Сверх цели')}</label>
+        <button class="ui-btn" id="tmStd">${T('Вернуть стандартные')}</button></div></div>
+      <div class="item"><span class="grow">${T('Пока идёт счётчик')}<div class="meta">${T('Как при просмотре видео «картинка в картинке»: пока идёт счётчик, экран не гаснет и Mac не засыпает.')}</div></span><select id="tmAwake"><option value="display">${T('Экран не гаснет')}</option><option value="system">${T('Экран гаснет, Mac не спит')}</option><option value="off">${T('Не мешать сну')}</option></select></div>
+      ${[['lock', T('Пауза, когда экран заблокирован')], ['idle', T('Пауза, если вас нет за Mac'), T('время бездействия не засчитывается')], ['overlay', T('Показывать плашку')], ['login', T('Запускать при входе в систему'), T('включено сразу — счётчик стартует вместе с Mac')]].map(([k, a, m]) => `<label class="item" style="cursor:pointer"><span class="grow">${a}${m ? `<div class="meta">${m}</div>` : ''}</span><input type="checkbox" class="switch" data-k="${k}" ${tm[k] ? 'checked' : ''}></label>`).join('')}</div>`;
+    $('#tmAwake').value = tm.awake;
+    $('#tmAwake').onchange = e => { tm.awake = e.target.value; };
+    $$('#tmGoal button').forEach(b => b.onclick = () => { tm.goal = +b.dataset.h; draw(); toast(T('Цель на день — {0}', tmDur(tm.goal * 3600))); });
+    $$('input[type=color]', p).forEach(c => c.oninput = () => { if (c.dataset.i === 'over') tm.over = c.value; else tm.stops[+c.dataset.i] = c.value; clearTimeout(c._t); c._t = setTimeout(draw, 250); });
+    $('#tmStd').onclick = () => { tm.stops = [...TM_STD]; tm.over = TM_OVER; draw(); };
+    $$('input[data-k]', p).forEach(c => c.onchange = () => { tm[c.dataset.k] = c.checked; });
+  };
+  draw();
+}
+
 /* ================= Launcher ================= */
 const running = new Set(['local.wifimom', 'local.clipmom']);
 function launcherMain(p) {
@@ -1639,6 +1726,11 @@ const TOOLS = [
     secs: [[T('Рабочий стол'), deskMain, T('<b>Нажмите «Разложить снимки экрана»</b> — они улетят в папку, каждый в свой месяц. Включите «Новые снимки — сразу в папку» и сделайте снимок: стол останется чистым.')],
       [T('Загрузки'), deskDownloads, T('Зелёная метка — похожее приложение уже установлено, и установщик не нужен. <b>«Отметить предложенное»</b> выберет лишнее; дальше — «В Корзину».')],
       [T('Журнал'), deskJournal, T('Всё, что Desktop переложил или отправил в Корзину. <b>«Вернуть»</b> кладёт файл на старое место.')]]},
+  {id: 'timemom', bid: 'local.timemom', name: 'Time', tag: T('Время работы'), blurb: T('Маленький счётчик поверх окон: сколько вы сегодня работаете и сколько осталось до цели. Пока он идёт, Mac не засыпает — как при видео «картинка в картинке».'),
+    pts: [T('Плашка-счётчик поверх всех окон, её можно перетащить'), T('Полоска до цели дня: от бордового через красный, оранжевый и жёлтый к тёмно-зелёному'), T('Перевалили за цель — полоска фиолетовая'), T('Пока идёт счёт, Mac не засыпает и экран не гаснет'), T('Пауза при блокировке экрана, сне или если вас нет за Mac'), T('История по дням с графиком и экспортом в CSV'), T('Запускается вместе с Mac')],
+    secs: [[T('Сегодня'), timeToday, T('<b>Нажмите «Перемотать день»</b> — посмотрите, как полоска из бордовой становится тёмно-зелёной, а после цели — фиолетовой.')],
+      [T('История'), timeHistory, T('Цвет столбика — насколько день близок к цели. Наведите на столбик — увидите дату и время.')],
+      [T('Настройки'), timeSettings, T('<b>Выберите другую цель</b> или свои цвета — предпросмотр полоски обновится сразу.')]]},
   {id: 'launcher', bid: '', name: "Mom's Tool Toys", tag: T('Общий запуск'), blurb: T('Одно окно со всеми инструментами: видно, что уже запущено, ⌘1…⌘9 и ⌘0 — открыть нужный.'),
     pts: [T('Все инструменты в одном окне'), T('Зелёная точка — приложение уже запущено'), T('⌘1…⌘9 и ⌘0 — открыть с клавиатуры'), T('Ссылки на GitHub и Telegram разработчика — в шапке')],
     secs: [[T('Инструменты'), launcherMain, T('<b>Щёлкните по карточке</b> — демо переключится на это приложение.')]]},
