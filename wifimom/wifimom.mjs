@@ -17,7 +17,7 @@ const SURVEY_MAX = 20 * 1024 * 1024;
 const DEVICES = join(DATA, 'devices.json');
 const SPEED = join(DATA, 'speed.json'); // замеры скорости — между запусками
 const SPEED_AUTO = [0, 3600, 3 * 3600, 6 * 3600]; // допустимые интервалы автозамера, с
-const ROUTER_META = join(DATA, 'router.json'); // только логин; пароль — в связке ключей
+const ROUTER_META = join(DATA, 'router.json'); // логин и сеть роутера (шлюз, MAC, SSID); пароль — в связке ключей
 const KC_SERVICE = 'wifimom.router';
 const LAN_EVERY_MS = 60_000;
 const OUI = join(DATA, 'oui.csv');
@@ -62,6 +62,9 @@ async function wifiInfo() {
     return null;
   }
 }
+
+// wifiInfo отдаёт «?», когда Mac не в Wi-Fi (кабель) или имя не прочиталось.
+const cleanSsid = (s) => (typeof s === 'string' && s && s !== '?' ? s : null);
 
 // Собираем rf.swift один раз (и заново, если исходник новее). Без swiftc — живём без быстрого сигнала.
 async function rfBinary() {
@@ -410,8 +413,16 @@ function monitor({ quiet, gw }) {
       event('roam', `↔ сеть сменилась: ${wifi.ssid} (${wifi.channel}) → ${w.ssid} (${w.channel})`);
     }
     wifi = w;
+    gotWifi();
     history.wifi.push(sample);
     emit({ type: 'wifi', w: sample });
+  };
+  let gotWifi;
+  const firstWifi = new Promise((r) => { gotWifi = r; });
+  // Текущий SSID; сразу после запуска ждём первый замер (system_profiler идёт ~6 с). null — не Wi-Fi или не узнали.
+  const ssidNow = async () => {
+    if (!wifi) await Promise.race([firstWifi, new Promise((r) => setTimeout(r, 20_000))]);
+    return cleanSsid(wifi?.ssid);
   };
 
   const kindNow = (inc) => {
@@ -506,7 +517,7 @@ function monitor({ quiet, gw }) {
 
   return {
     dir, history, listeners, refreshDevices, startPing, startRf, hasRf: () => !!rf, sampleWifi, scanLan, deviceList, nameDevice, tick,
-    current: () => incident, emit, event, hold, wifiNow,
+    current: () => incident, emit, event, hold, wifiNow, ssidNow,
   };
 }
 
@@ -640,9 +651,32 @@ function deviceName(m, req, res) {
 // ── Вход в веб-интерфейс роутера ──
 // Пароль лежит в связке ключей macOS (служба wifimom.router), логин — в ~/.wifimom/router.json.
 // Роутер (xPON ONU на Boa) пускает по HTTP Basic, поэтому каждый запрос несёт логин/пароль.
+// Пароль привязан к сети, где его сохранили: адрес шлюза + MAC шлюза (из ARP) + SSID. HTTP Basic уходит
+// открытым текстом, и без привязки в чужой сети (кафе, гостиница) логин/пароль получил бы чужой роутер.
+async function gatewayMac(gw) {
+  try {
+    const { stdout } = await run('arp', ['-n', gw], { timeout: 5000 });
+    const mac = stdout.match(/ at ([0-9a-f]{1,2}(?::[0-9a-f]{1,2}){5}) /i)?.[1];
+    return mac ? normMac(mac) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Где Mac сейчас: шлюз читаем заново (сеть могла смениться после запуска), MAC — из таблицы ARP.
+async function currentNet(ssid) {
+  const gw = await gateway().catch(() => null);
+  return { gw: gw ?? null, mac: gw ? await gatewayMac(gw) : null, ssid: cleanSsid(ssid) };
+}
+
+const validNet = (n) => !!(n && typeof n.gw === 'string' && n.gw && typeof n.mac === 'string' && n.mac);
+// Не узнали MAC шлюза — считаем, что сеть другая: пароль лучше не отправить, чем отправить не туда.
+const sameNet = (saved, here) => validNet(saved) && validNet(here) &&
+  saved.gw === here.gw && saved.mac === here.mac && (saved.ssid ?? null) === (here.ssid ?? null);
+
 async function routerCred() {
-  let user;
-  try { user = JSON.parse(readFileSync(ROUTER_META, 'utf8')).user; } catch { return null; }
+  let user, net;
+  try { ({ user, net } = JSON.parse(readFileSync(ROUTER_META, 'utf8'))); } catch { return null; }
   if (typeof user !== 'string' || !user) return null;
   try {
     // -w отдаёт не-ASCII пароль в hex без пометки; -g пишет «password: 0x<hex> …» или «password: "<текст>"».
@@ -650,16 +684,25 @@ async function routerCred() {
     const line = stderr.split('\n').find((l) => l.startsWith('password: ')) || '';
     const hex = line.match(/^password: 0x([0-9A-Fa-f]+)/);
     const pass = hex ? Buffer.from(hex[1], 'hex').toString('utf8') : line.slice(line.indexOf('"') + 1, line.lastIndexOf('"'));
-    return pass ? { user, pass } : null;
+    return pass ? { user, pass, net: validNet(net) ? net : null } : null;
   } catch {
     return null;
   }
 }
 
-async function saveRouterCred(user, pass) {
+async function saveRouterCred(user, pass, net) {
   // Пароль ненадолго виден в аргументах `security` — других способов без зависимостей нет.
   await run('security', ['add-generic-password', '-U', '-s', KC_SERVICE, '-a', user, '-l', 'WifiMom: роутер', '-w', pass], { timeout: 5000 });
-  writeJson(ROUTER_META, { user });
+  writeJson(ROUTER_META, { user, net: { gw: net.gw, mac: net.mac, ssid: net.ssid } });
+}
+
+// Почему вход сейчас не проверяем (пароль никуда не отправлен); null — сеть та же, можно.
+function netMismatch(cred, here) {
+  if (sameNet(cred.net, here)) return null;
+  if (!cred.net) return 'Он сохранён старой версией WifiMom, без привязки к сети, поэтому пароль никуда не отправляется. Введите пароль ещё раз, когда Mac дома.';
+  if (!validNet(here)) return 'Не удалось узнать роутер этой сети, поэтому пароль никуда не отправлен.';
+  const where = cred.net.ssid ? `в сети «${cred.net.ssid}»` : `в сети роутера ${cred.net.gw}`;
+  return `Mac сейчас не ${where}, для которой он сохранён. Чужому роутеру пароль не отправляется.`;
 }
 
 async function forgetRouterCred() {
@@ -692,20 +735,25 @@ async function routerLogin(gw, cred) {
 // Результат проверки держим минуту: каждое открытие страницы не должно стучаться в роутер
 // (с неверным паролем частые попытки могут заблокировать вход).
 let routerCheck = null;
-async function routerStatus(gw, cred) {
-  const key = `${cred.user}\0${cred.pass}`;
+const checkKey = (cred, net) => [cred.user, cred.pass, net.gw, net.mac].join('\0');
+async function routerStatus(net, cred) {
+  const key = checkKey(cred, net);
   if (routerCheck?.key === key && Date.now() - routerCheck.at < 60_000) return routerCheck.result;
-  const result = await routerLogin(gw, cred);
+  const result = await routerLogin(net.gw, cred);
   routerCheck = { key, at: Date.now(), result };
   return result;
 }
 
-function routerApi(gw, req, res) {
+function routerApi(m, req, res) {
   if (req.method === 'GET') {
     return routerCred().then(async (cred) => {
-      if (!cred) return sendJson(res, 200, { gateway: gw, saved: false });
-      sendJson(res, 200, { gateway: gw, saved: true, user: cred.user, ...(await routerStatus(gw, cred)) });
-    });
+      const here = await currentNet(await m.ssidNow());
+      if (!cred) return sendJson(res, 200, { gateway: here.gw, saved: false });
+      const base = { gateway: here.gw, saved: true, user: cred.user, savedFor: cred.net?.ssid ?? cred.net?.gw ?? null };
+      const why = netMismatch(cred, here);
+      if (why) return sendJson(res, 200, { ...base, ok: false, otherNet: true, error: why });
+      sendJson(res, 200, { ...base, ...(await routerStatus(here, cred)) });
+    }).catch(() => sendJson(res, 500, { ok: false, error: 'internal' }));
   }
   if (req.method !== 'PUT') return sendJson(res, 405, { error: 'method' });
   readBody(req, res, 4096, async (doc) => {
@@ -713,10 +761,13 @@ function routerApi(gw, req, res) {
     const user = typeof doc.user === 'string' ? doc.user.trim().slice(0, 64) : '';
     const pass = typeof doc.pass === 'string' ? doc.pass.slice(0, 128) : '';
     if (!user || !pass) return sendJson(res, 400, { ok: false, error: 'Нужны логин и пароль.' });
-    const check = await routerLogin(gw, { user, pass });
+    // Пароль ввёл сам пользователь — проверяем на текущем роутере и запоминаем эту сеть.
+    const here = await currentNet(await m.ssidNow());
+    if (!validNet(here)) return sendJson(res, 200, { ok: false, error: 'Не удалось узнать роутер этой сети (нет MAC шлюза в ARP). Wi-Fi подключён?' });
+    const check = await routerLogin(here.gw, { user, pass });
     if (!check.ok) return sendJson(res, 200, check); // неверный пароль не сохраняем
-    routerCheck = { key: `${user}\0${pass}`, at: Date.now(), result: check };
-    try { await saveRouterCred(user, pass); } catch { return sendJson(res, 500, { ok: false, error: 'Не удалось сохранить в связку ключей.' }); }
+    routerCheck = { key: checkKey({ user, pass }, here), at: Date.now(), result: check };
+    try { await saveRouterCred(user, pass, here); } catch { return sendJson(res, 500, { ok: false, error: 'Не удалось сохранить в связку ключей.' }); }
     sendJson(res, 200, { ok: true, saved: true, user });
   });
 }
@@ -734,7 +785,7 @@ function serve(m, meta, sp) {
     }
     if (req.url === '/api/survey') return survey(req, res);
     if (req.url === '/api/devices/name') return deviceName(m, req, res);
-    if (req.url === '/api/router') return routerApi(meta.gateway, req, res);
+    if (req.url === '/api/router') return routerApi(m, req, res);
     if (req.url === '/api/speed') return speedApi(sp, req, res);
     if (req.url === '/api/stream') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
@@ -813,6 +864,11 @@ if (cmd === 'report') {
   const cred = await routerCred();
   if (!gw || !cred) {
     console.error(gw ? 'Вход в роутер не сохранён — введите логин/пароль в разделе «Роутер».' : 'Не найден роутер — Wi-Fi подключён?');
+    process.exit(1);
+  }
+  const why = netMismatch(cred, await currentNet((await wifiInfo())?.ssid));
+  if (why) {
+    console.error(`Пароль не отправлен: ${why}`);
     process.exit(1);
   }
   const r = await routerFetch(gw, path.startsWith('/') ? path : '/' + path, cred);

@@ -14,7 +14,9 @@ Only makes sense on the Mac on home Wi-Fi — it pings the default gateway.
   sections (Обзор / События / Устройства / Карта покрытия / Как читать, `/#<view>`, ⌘1…⌘5), system
   colors with light/dark tokens (tokens read by canvas must stay hex). In WifiMom.app `<html>` gets
   class `app`: sidebar goes transparent over native vibrancy; `[data-drag]` areas move the window via
-  the `win` message handler. Tab «Карта покрытия»
+  the `win` message handler. Anything from outside (SSID, channel, incident texts) goes into
+  `innerHTML` only through `esc()` — an SSID like `<svg onload=…>` would otherwise run script. The app
+  hands only http/https URLs to the default browser (`isWeb`); other schemes are never opened. Tab «Карта покрытия»
   (`/#map`): click where you stand on the floor plan → 10 s of ticks become a point; IDW heatmap
   per layer. Stored via `GET/PUT /api/survey` in `~/.wifimom/survey.json` (plan as data URL — private,
   keep out of the project). PUT only from the page itself (Host/Origin + JSON content-type check).
@@ -49,6 +51,10 @@ Only makes sense on the Mac on home Wi-Fi — it pings the default gateway.
 - Router login (section «Роутер», `GET/PUT /api/router`, same write guard): login in
   `~/.wifimom/router.json`, password in the macOS Keychain (service `wifimom.router`; read with `-g`,
   since `-w` returns non-ASCII passwords as unmarked hex). Saved only after the router accepts it.
+  The login is bound to the network it was saved on (`net: {gw, mac, ssid}` in router.json; gateway MAC
+  from `arp -n`): Basic auth is cleartext, so the password goes out only when the current gateway IP, its
+  MAC and the SSID all match (`netMismatch`) — never to a café's router. Unknown MAC or a legacy record
+  without `net` = don't send, ask to re-enter. Same check in `wifimom router <path>`.
   The GM203-7B (Silknet GPON, "xPON ONU" Realtek firmware on Boa) uses HTTP Basic, so each request
   carries the credentials; login check = 200 on `/cgi-bin/index.asp`, cached 60 s (wrong passwords
   can lock the login). `wifimom router <path>` prints a router page with the saved login — for

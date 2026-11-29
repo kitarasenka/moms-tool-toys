@@ -556,6 +556,9 @@ a:hover { text-decoration: underline; }
 
 <script>
 const $ = (id) => document.getElementById(id);
+// Всё, что пришло извне (имя Wi-Fi-сети, канал, тексты сбоев), — только через esc() перед innerHTML:
+// сеть с именем вида <svg onload=…> иначе выполнила бы скрипт в окне WifiMom.
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const S = { ticks: [], wifi: [], events: [], incidents: [], incident: null, thresholds: { gw: 60, net: 200 }, started: Date.now(), live: false };
 let range = 900;
 const hover = { rtt: null, sig: null };
@@ -869,7 +872,7 @@ function drawRtt() {
   tip.innerHTML = `<b class="num">${colW < 0.9 ? 'около ' : ''}${hms(b.t || t)}</b>
     <div class="row"><i style="background:var(--series-1)"></i><span>до роутера</span><span class="num">${fmt('gw')}</span></div>
     <div class="row"><i style="background:var(--series-2)"></i><span>до интернета</span><span class="num">${fmt('net')}</span></div>
-    ${inc ? `<div class="inc"><b>⚠️ сбой — ${inc.title || WHERE[inc.where]}</b>${inc.details ? `<div>${inc.details}</div>` : ''}${inc.hint ? `<div class="hint">${inc.hint}</div>` : ''}</div>` : ''}`;
+    ${inc ? `<div class="inc"><b>⚠️ сбой — ${esc(inc.title || WHERE[inc.where])}</b>${inc.details ? `<div>${esc(inc.details)}</div>` : ''}${inc.hint ? `<div class="hint">${esc(inc.hint)}</div>` : ''}</div>` : ''}`;
   placeTip(tip, cv, hx);
 }
 
@@ -932,8 +935,8 @@ function drawSig() {
   ctx.beginPath(); ctx.arc(hx, Y(p.signal), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   tip.innerHTML = `<b class="num">${hms(p.t)}</b>
     <div class="row"><i style="background:var(--series-3)"></i><span>сигнал</span><span class="num">${p.signal} dBm · ${signalWord(p.signal)}</span></div>
-    <div class="row"><span>сеть</span><span>${p.ssid}</span></div>
-    <div class="row"><span>канал</span><span>${p.channel}</span></div>
+    <div class="row"><span>сеть</span><span>${esc(p.ssid)}</span></div>
+    <div class="row"><span>канал</span><span>${esc(p.channel)}</span></div>
     ${p.rate ? `<div class="row"><span>скорость связи</span><span class="num">${p.rate} Мбит/с</span></div>` : ''}`;
   placeTip(tip, cv, hx);
 }
@@ -1179,7 +1182,7 @@ function drawMapTip(w, h, L, pts, hov, cats) {
       <div class="row"><span>сигнал</span><span class="num">${p.sig != null ? `${fmtV(L, p.sig)} dBm · ${signalWord(p.sig)}${p.approx ? ' (≈)' : ''}` : '—'}</span></div>
       ${p.noise ? `<div class="row"><span>шум</span><span class="num">${fmtV(L, p.noise)} dBm</span></div>` : ''}
       ${p.rate ? `<div class="row"><span>скорость связи</span><span class="num">${p.rate} Мбит/с</span></div>` : ''}
-      ${p.ch != null ? `<div class="row"><span>канал</span><span class="num">${p.ch}</span></div>` : ''}
+      ${p.ch != null ? `<div class="row"><span>канал</span><span class="num">${esc(p.ch)}</span></div>` : ''}
       <div class="row"><span>до роутера</span><span class="num">${ms(p.gw)}${loss(p.gwLoss)}</span></div>
       <div class="row"><span>до интернета</span><span class="num">${ms(p.net)}${loss(p.netLoss)}</span></div>
       <div class="hint">клик — перемерить · правый клик — удалить</div>`;
@@ -1205,7 +1208,7 @@ function renderMapScale(L, pal, cats) {
   const n = M.points.length;
   const count = n ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'точка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'точки' : 'точек'}` : 'точек пока нет';
   if (L.cat) {
-    const items = [...cats].map(([c, col]) => `<span><i class="sw" style="background:${rgb(col)}"></i>канал ${c}</span>`).join('');
+    const items = [...cats].map(([c, col]) => `<span><i class="sw" style="background:${rgb(col)}"></i>канал ${esc(c)}</span>`).join('');
     el.innerHTML = `<span>${count}</span>${items}${cats.size > 1 ? '<span>разные каналы — обычно роутер и ретранслятор</span>' : ''}`;
     return;
   }
@@ -1474,7 +1477,7 @@ function drawSpeed() {
   const tip = $('spTip');
   if (hit < 0) { tip.style.display = 'none'; return; }
   const r = rs[hit], l = lagOf(r);
-  tip.innerHTML = `<b>${when(r.t)}${r.ssid ? ' · ' + r.ssid : ''}</b>
+  tip.innerHTML = `<b>${when(r.t)}${r.ssid ? ' · ' + esc(r.ssid) : ''}</b>
     <div class="row"><i style="background:var(--series-1)"></i><span>скачивание</span><span>${mbps(r.dl)} Мбит/с</span></div>
     <div class="row"><i style="background:var(--series-4)"></i><span>отдача</span><span>${mbps(r.ul)} Мбит/с</span></div>
     <div class="row"><span>под нагрузкой</span><span>${l != null ? l + ' мс' : '—'}</span></div>
@@ -1507,8 +1510,11 @@ setInterval(() => { if (SP.running) renderSpeed(); }, 1000);
 let routerBusy = false;
 function showRouter(r) {
   const connected = r.saved && r.ok;
+  // otherNet — Mac не в той сети, где сохранили вход: сервер пароль не отправлял, это не ошибка входа.
   $('rtDesc').textContent = !r.saved ? 'Введите логин и пароль от веб-интерфейса роутера — тот же, что спрашивает браузер на ' + (r.gateway || 'адресе роутера') + '.'
-    : r.ok ? `Подключено как «${r.user}».` : `Вход сохранён для «${r.user}», но не работает: ${r.error || 'ошибка'}`;
+    : r.ok ? `Подключено как «${r.user}».`
+    : r.otherNet ? `Вход «${r.user}» сохранён. ${r.error}`
+    : `Вход сохранён для «${r.user}», но не работает: ${r.error || 'ошибка'}`;
   if (r.user) $('rtUser').value = r.user;
   $('rtUser').disabled = $('rtPass').disabled = connected;
   $('rtSave').hidden = connected;
@@ -1517,8 +1523,8 @@ function showRouter(r) {
   $('rtNext').hidden = !connected;
   if (r.gateway) $('rtOpen').href = `http://${r.gateway}`;
   const b = $('badgeRouter');
-  b.textContent = connected ? '●' : r.saved ? '!' : '';
-  b.className = 'badge' + (r.saved && !r.ok ? ' alert' : '');
+  b.textContent = connected ? '●' : r.saved && !r.otherNet ? '!' : '';
+  b.className = 'badge' + (r.saved && !r.ok && !r.otherNet ? ' alert' : '');
   b.style.color = connected ? 'var(--good)' : '';
 }
 async function loadRouter() {

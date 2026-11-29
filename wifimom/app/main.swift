@@ -154,17 +154,23 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
   // Ссылки «в новом окне» (адрес роутера) и на чужие хосты — в обычный браузер.
   func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-    if let url = action.request.url { NSWorkspace.shared.open(url) }
+    if let url = action.request.url, Self.isWeb(url) { NSWorkspace.shared.open(url) }
     return nil
   }
 
+  // Наружу отдаём только http/https: NSWorkspace.open открыл бы и file://, и путь к приложению, и любую
+  // зарегистрированную схему — а адрес может прийти со страницы (например, из имени чужой Wi-Fi-сети).
+  static func isWeb(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
+
   func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    if let url = action.request.url, let host = url.host, host != "127.0.0.1", url.scheme?.hasPrefix("http") == true {
-      NSWorkspace.shared.open(url)
-      return decisionHandler(.cancel)
-    }
-    decisionHandler(.allow)
+    guard let url = action.request.url else { return decisionHandler(.cancel) }
+    // Своя страница монитора и about:blank («Запускаю монитор…» из loadHTMLString) — открываем в окне.
+    if url.scheme == "http", url.host == "127.0.0.1" { return decisionHandler(.allow) }
+    if url.scheme == "about" { return decisionHandler(.allow) }
+    // Остальной веб (роутер, справка) — в браузере по умолчанию; прочие схемы не открываем вовсе.
+    if Self.isWeb(url) { NSWorkspace.shared.open(url) }
+    decisionHandler(.cancel)
   }
 
   // Если вкладка WebKit упала — перезагрузить, а не оставить белое окно.
