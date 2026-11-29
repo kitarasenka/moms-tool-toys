@@ -275,6 +275,10 @@ struct ToolRow: View {
         Circle().fill(.green).frame(width: 7, height: 7)
         Text(text("запущено")).font(.caption).foregroundStyle(.secondary)
       }
+    } else {
+      // Строка статуса есть всегда (пустая — невидима): иначе «запущено» добавляло строку и карточка
+      // вместе со всем рядом сетки росла по вертикали при каждом запуске/выходе инструмента.
+      Text(verbatim: " ").font(.caption).hidden()
     }
   }
 }
