@@ -4,12 +4,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "▸ Сборка (release)…"
-swift build -c release
+# MOM_UNIVERSAL=1 (scripts/release.sh) — общий бинарник arm64 + x86_64 для любых Mac.
+ARCHS=()
+[[ -n "${MOM_UNIVERSAL:-}" ]] && ARCHS=(--arch arm64 --arch x86_64)
+swift build -c release "${ARCHS[@]}"
+BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
 
 APP="build/PerfMom.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp ".build/release/PerfMom" "$APP/Contents/MacOS/PerfMom"
+cp "$BIN/PerfMom" "$APP/Contents/MacOS/PerfMom"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Переводы: Resources/<язык>.lproj (Localizable.strings, .stringsdict, InfoPlist.strings); язык выбирает macOS.
 cp -R Resources/*.lproj "$APP/Contents/Resources/"

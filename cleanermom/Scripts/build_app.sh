@@ -4,12 +4,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "▸ Сборка (release)…"
-swift build -c release
+# MOM_UNIVERSAL=1 (scripts/release.sh) — общий бинарник arm64 + x86_64 для любых Mac.
+ARCHS=()
+[[ -n "${MOM_UNIVERSAL:-}" ]] && ARCHS=(--arch arm64 --arch x86_64)
+swift build -c release "${ARCHS[@]}"
+BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
 
 APP="build/CleanerMom.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp ".build/release/CleanerMom" "$APP/Contents/MacOS/CleanerMom"
+cp "$BIN/CleanerMom" "$APP/Contents/MacOS/CleanerMom"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 

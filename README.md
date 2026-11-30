@@ -24,6 +24,19 @@
 
 ## Установка
 
+Одной командой в Терминале — готовые приложения из последнего релиза, без Xcode и без сборки
+(нужна macOS 14 Sonoma или новее; Mac на Apple Silicon или Intel):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kitarasenka/moms-tool-toys/main/get.sh | bash
+```
+
+Команда ставит все инструменты в /Applications и открывает Mom's Tool Toys. Повторный запуск
+обновляет до последней версии, настройки сохраняются. Для WifiMom нужен Node.js (nodejs.org, LTS) —
+без него WifiMom скажет об этом при запуске, остальные инструменты работают.
+
+### Сборка из исходников
+
 Откройте **`Установить.command`** двойным щелчком в Finder и выберите язык. Установщик проверит
 инструменты разработчика Apple и Node.js, соберёт приложения и откроет Mom's Tool Toys.
 Если macOS скажет, что файл от неустановленного разработчика, — щелчок правой кнопкой → «Открыть».
@@ -52,6 +65,23 @@ launcher/install.sh             # Mom's Tool Toys.app → /Applications
 ```
 
 `wifimom/app/install.sh` вшивает путь к проекту в приложение — после переноса папки запустите его снова.
+
+## Выпуск релиза
+
+Релиз собирает GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)) на своём Mac:
+все приложения общим бинарником arm64 + x86_64, архив `MomsToolToys.zip` — в Releases, оттуда его берёт `get.sh`.
+
+- **Тегом:** `git tag v0.2.0 && git push origin v0.2.0`
+- **Кнопкой:** Actions → Release → Run workflow, указать версию.
+
+Локально то же делает `scripts/release.sh` (результат в `dist/`; `--native` — быстрее, только под этот Mac).
+
+**Подпись Developer ID и нотаризация** включаются сами, когда в Settings → Secrets and variables → Actions
+заданы секреты: `DEVELOPER_ID_P12` (сертификат «Developer ID Application» с ключом: `base64 -i id.p12 | pbcopy`),
+`DEVELOPER_ID_P12_PASSWORD`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD` (пароль приложения с
+account.apple.com). Локально `scripts/release.sh` сам находит сертификат Developer ID в связке ключей
+(или `MOM_SIGN_ID`), нотаризует с `MOM_NOTARY_PROFILE` — профилем из `xcrun notarytool store-credentials`.
+Без сертификата сборка подписывается ad-hoc: `get.sh` её ставит, но скачанную браузером macOS не откроет.
 
 ## Лицензия
 

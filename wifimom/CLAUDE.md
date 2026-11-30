@@ -44,7 +44,9 @@ Only makes sense on the Mac on home Wi-Fi — it pings the default gateway.
 - Installed as `~/.local/bin/wifimom` → symlink to `wifimom.mjs`.
 - `app/` — `WifiMom.app` (`app/install.sh` builds it with swiftc into /Applications; display name WifiMom, while the CLI, `~/.wifimom`, Keychain service and bundle id `local.wifimom` stay lowercase so saved data carries over). A WKWebView
   window that runs `node wifimom.mjs --no-open` (node and script paths baked into Info.plist at
-  install — rerun after moving the project or switching node), loads the URL from its `Окно:` line,
+  install — rerun after moving the project or switching node; `app/install.sh --out <dir>` is the release build:
+  script, ui.html and a prebuilt `rf` go into `Resources/wifimom`, node is looked up at launch — Homebrew, /usr/local,
+  volta, nvm, then `zsh -lc`; `rfBinary()` prefers that bundled `rf` over compiling), loads the URL from its `Окно:` line,
   and sends SIGINT on quit. Reuses a monitor already on 7357. Handles file input/alert/confirm/prompt
   natively; external links go to the default browser. The monitor stops its ping/rf children on
   SIGINT/SIGTERM/SIGHUP and on stdout EPIPE, so a killed app leaves no orphans.

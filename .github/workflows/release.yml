@@ -1,0 +1,94 @@
+# Собирает все приложения на macOS-машине GitHub и выкладывает MomsToolToys.zip в Releases —
+# его ставит get.sh одной командой. Запуск:
+#   • тег:    git tag v0.2.0 && git push origin v0.2.0
+#   • кнопка: Actions → Release → Run workflow (с версией — релиз; без версии — только архив в артефактах)
+#
+# Подпись и нотаризация включаются сами, когда заданы секреты (Settings → Secrets and variables → Actions):
+#   DEVELOPER_ID_P12           сертификат «Developer ID Application» с ключом, .p12 в base64 (base64 -i id.p12 | pbcopy)
+#   DEVELOPER_ID_P12_PASSWORD  пароль от .p12
+#   NOTARY_APPLE_ID            Apple ID аккаунта разработчика
+#   NOTARY_TEAM_ID             Team ID (10 символов, developer.apple.com → Membership)
+#   NOTARY_PASSWORD            пароль приложения с account.apple.com
+# Без секретов сборка подписывается ad-hoc — get.sh её ставит, но скачанную браузером macOS не откроет.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия, например 0.2.0 (пусто — собрать без релиза)'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      HAS_CERT: ${{ secrets.DEVELOPER_ID_P12 != '' }}
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Import Developer ID certificate
+        if: env.HAS_CERT == 'true'
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KC_PASSWORD" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASSWORD" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security import "$RUNNER_TEMP/id.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/id.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASSWORD" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+
+      - name: Build, sign, notarize
+        env:
+          MOM_VERSION: ${{ env.VERSION }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: scripts/release.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MomsToolToys
+          path: |
+            dist/MomsToolToys.zip
+            dist/MomsToolToys.zip.sha256
+
+      - name: GitHub Release
+        if: env.VERSION != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$VERSION"; [[ "$TAG" == v* ]] || TAG="v$TAG"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/MomsToolToys.zip dist/MomsToolToys.zip.sha256 --clobber
+          else
+            gh release create "$TAG" dist/MomsToolToys.zip dist/MomsToolToys.zip.sha256 \
+              --target "$GITHUB_SHA" --title "Mom's Tool Toys $TAG" --generate-notes
+          fi
+
+      - name: Remove signing keychain
+        if: always() && env.HAS_CERT == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

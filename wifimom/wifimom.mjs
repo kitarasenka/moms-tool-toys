@@ -68,6 +68,10 @@ const cleanSsid = (s) => (typeof s === 'string' && s && s !== '?' ? s : null);
 
 // Собираем rf.swift один раз (и заново, если исходник новее). Без swiftc — живём без быстрого сигнала.
 async function rfBinary() {
+  // Релизный WifiMom.app несёт готовый rf рядом со скриптом: на Mac без Xcode вызов swiftc
+  // открыл бы системное окно «установить инструменты разработчика».
+  const bundled = join(HERE, 'rf');
+  if (existsSync(bundled)) return bundled;
   const src = join(HERE, 'rf.swift');
   const bin = join(DATA, 'bin', 'rf');
   try {

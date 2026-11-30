@@ -1,12 +1,22 @@
 #!/bin/bash
 # Собирает «Mom's Tool Toys.app» — общий запуск инструментов — и кладёт в /Applications
 # (или ~/Applications, если нет прав). Сами инструменты ставятся своими скриптами (см. ../install.sh).
+# --out <папка>: только собрать в <папку>, ничего не ставить (scripts/release.sh).
+# MOM_UNIVERSAL=1 — бинарник arm64 + x86_64.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
-DEST=/Applications
-[ -w "$DEST" ] || DEST="$HOME/Applications"
-mkdir -p "$DEST"
+OUT=
+if [[ "${1:-}" == --out ]]; then
+  [[ -n "${2:-}" ]] || { echo "использование: $0 [--out <папка>]" >&2; exit 2; }
+  mkdir -p "$2"
+  OUT="$(cd "$2" && pwd)"
+  DEST="$OUT"
+else
+  DEST=/Applications
+  [ -w "$DEST" ] || DEST="$HOME/Applications"
+  mkdir -p "$DEST"
+fi
 APP="$DEST/Mom's Tool Toys.app"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -14,7 +24,14 @@ trap 'rm -rf "$TMP"' EXIT
 echo "Сборка лаунчера…"
 B="$TMP/Mom's Tool Toys.app/Contents"
 mkdir -p "$B/MacOS" "$B/Resources"
-swiftc -O -parse-as-library "$HERE/main.swift" -o "$B/MacOS/MomsToolToys"
+if [[ -n "${MOM_UNIVERSAL:-}" ]]; then
+  for a in arm64 x86_64; do
+    swiftc -O -parse-as-library -target "$a-apple-macos14" "$HERE/main.swift" -o "$TMP/MomsToolToys.$a"
+  done
+  lipo -create "$TMP/MomsToolToys.arm64" "$TMP/MomsToolToys.x86_64" -output "$B/MacOS/MomsToolToys"
+else
+  swiftc -O -parse-as-library "$HERE/main.swift" -o "$B/MacOS/MomsToolToys"
+fi
 
 # Иконка лаунчера: icon.png (1024×1024) → .icns
 mkdir "$TMP/icon.iconset"
@@ -54,6 +71,13 @@ cat > "$B/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign --force --deep -s - "$TMP/Mom's Tool Toys.app" 2>/dev/null
+
+if [[ -n "$OUT" ]]; then
+  rm -rf "$APP"
+  mv "$TMP/Mom's Tool Toys.app" "$APP"
+  echo "Готово: $APP"
+  exit 0
+fi
 
 if pgrep -xq MomsToolToys; then osascript -e 'quit app id "local.momstooltoys"' || true; sleep 1; fi
 rm -rf "$APP"

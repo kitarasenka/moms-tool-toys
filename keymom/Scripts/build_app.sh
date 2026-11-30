@@ -4,7 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "▸ Сборка (release)…"
-swift build -c release
+# MOM_UNIVERSAL=1 (scripts/release.sh) — общий бинарник arm64 + x86_64 для любых Mac.
+ARCHS=()
+[[ -n "${MOM_UNIVERSAL:-}" ]] && ARCHS=(--arch arm64 --arch x86_64)
+swift build -c release "${ARCHS[@]}"
+BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
 
 APP="build/KeyMom.app"
 # Прежние сборки подписывались ad-hoc с требованием только по bundle id — такое требование подходит и подделке.
@@ -17,7 +21,7 @@ for old in "$APP" "/Applications/KeyMom.app" "$HOME/Applications/KeyMom.app"; do
 done
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp ".build/release/KeyMom" "$APP/Contents/MacOS/KeyMom"
+cp "$BIN/KeyMom" "$APP/Contents/MacOS/KeyMom"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Переводы: Resources/<язык>.lproj (ключ — русский текст); язык выбирает macOS.
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
@@ -39,7 +43,11 @@ rm -rf "$TMP"
 # (разрешения переживают пересборку), а подделать его без закрытого ключа из связки ключей нельзя.
 # Не вышло создать сертификат — ad-hoc с требованием по умолчанию (cdhash): безопасно, но после каждой
 # пересборки разрешения придётся выдавать заново.
-if ID="$(Scripts/signing_identity.sh)"; then
+# MOM_RELEASE=1 (scripts/release.sh): локальный сертификат не создаём — релиз переподписывается Developer ID
+# или остаётся ad-hoc (требование по cdhash, подделать его нельзя).
+if [[ -n "${MOM_RELEASE:-}" ]]; then
+    codesign --force --sign - "$APP" >/dev/null
+elif ID="$(Scripts/signing_identity.sh)"; then
     codesign --force --sign "$ID" "$APP" >/dev/null
     if [[ $LEGACY == 1 && ! -e "$MIGRATED" ]]; then
         tccutil reset All local.keymom >/dev/null 2>&1 || true

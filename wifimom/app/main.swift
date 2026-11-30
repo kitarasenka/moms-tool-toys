@@ -5,8 +5,36 @@ import AppKit
 import WebKit
 
 let info = Bundle.main.infoDictionary ?? [:]
-let nodePath = info["WifimomNode"] as? String ?? "/usr/local/bin/node"
-let scriptPath = info["WifimomScript"] as? String ?? ""
+let fm = FileManager.default
+// Сборка для разработки (app/install.sh) вшивает пути к node и к wifimom.mjs в папке проекта.
+// Релизная (app/install.sh --out, scripts/release.sh) несёт скрипт в Resources/wifimom, а node ищет на этом Mac.
+let scriptPath: String = {
+  if let p = info["WifimomScript"] as? String, fm.fileExists(atPath: p) { return p }
+  return Bundle.main.resourceURL?.appendingPathComponent("wifimom/wifimom.mjs").path ?? ""
+}()
+let nodePath: String? = {
+  if let p = info["WifimomNode"] as? String, fm.isExecutableFile(atPath: p) { return p }
+  let home = fm.homeDirectoryForCurrentUser.path
+  var candidates = ["/opt/homebrew/bin/node", "/usr/local/bin/node", "\(home)/.volta/bin/node"]
+  // nvm: самая новая установленная версия
+  let nvm = "\(home)/.nvm/versions/node"
+  if let vs = try? fm.contentsOfDirectory(atPath: nvm) {
+    candidates += vs.sorted { $0.compare($1, options: .numeric) == .orderedDescending }.map { "\(nvm)/\($0)/bin/node" }
+  }
+  if let p = candidates.first(where: { fm.isExecutableFile(atPath: $0) }) { return p }
+  // Последняя попытка — PATH из профиля оболочки пользователя.
+  let sh = Process()
+  sh.executableURL = URL(fileURLWithPath: "/bin/zsh")
+  sh.arguments = ["-lc", "command -v node"]
+  let out = Pipe()
+  sh.standardOutput = out
+  sh.standardError = FileHandle.nullDevice
+  guard (try? sh.run()) != nil else { return nil }
+  sh.waitUntilExit()
+  let p = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+  return fm.isExecutableFile(atPath: p) ? p : nil
+}()
 let defaultURL = URL(string: "http://127.0.0.1:7357/")!
 
 // Запоминает последний mouseDown: по нему окно тащится, когда страница скажет «здесь тулбар».
@@ -79,6 +107,10 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
   }
 
   func startMonitor() {
+    guard let nodePath else {
+      fail("Для WifiMom нужен Node.js. Установите его с сайта nodejs.org (версия LTS) и откройте WifiMom снова.")
+      return
+    }
     let p = Process()
     p.executableURL = URL(fileURLWithPath: nodePath)
     p.arguments = [scriptPath, "--no-open"]
@@ -101,7 +133,7 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
       try p.run()
       child = p
     } catch {
-      fail("Не удалось запустить node (\(nodePath)): \(error.localizedDescription)\n\nПереустановите приложение: app/install.sh")
+      fail("Не удалось запустить node (\(nodePath)): \(error.localizedDescription)\n\nПереустановите приложение.")
     }
   }
 
