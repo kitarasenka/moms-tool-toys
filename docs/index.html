@@ -271,7 +271,8 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center}
       <h1>Mom's <span>Tool Toys</span></h1>
       <p class="lead" data-i18n>Двенадцать маленьких приложений для домашнего Mac и одно окно, чтобы их запускать. Wi-Fi, скорость, уборка, диски, приватность, батарея, буфер обмена, помощь, безопасность, раскладка, порядок на столе и время работы — понятно и без лишнего.</p>
       <div class="btns">
-        <a class="btn" href="#demo" data-i18n>Попробовать на странице ↓</a>
+        <a class="btn" href="https://github.com/kitarasenka/moms-tool-toys/releases/latest/download/MomsToolToys.zip" data-i18n>⬇︎ Скачать для Mac</a>
+        <a class="btn ghost" href="#demo" data-i18n>Попробовать на странице ↓</a>
         <a class="btn ghost" href="https://github.com/kitarasenka/moms-tool-toys" data-i18n>Исходники на GitHub</a>
       </div>
       <ul class="chips">
@@ -306,21 +307,17 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center}
 
   <section id="install">
     <h2 data-i18n>Как установить</h2>
-    <p class="sub" data-i18n>Приложения собираются из исходников на вашем Mac — это пара минут.</p>
+    <p class="sub" data-i18n>Один файл — лаунчер со всеми двенадцатью программами внутри. Без сборки и без Xcode.</p>
     <div class="steps">
-      <div class="step"><b data-i18n>1. Инструменты Apple</b><span data-i18n>Нужны Command Line Tools: <code>xcode-select --install</code>. Для Wifi ещё Node.js.</span></div>
-      <div class="step"><b data-i18n>2. Скачать и собрать</b><span data-i18n>Двойной щелчок по <code>Установить.command</code> в папке проекта — он соберёт всё и положит в «Программы». Или <code>./install.sh</code> в Терминале.</span></div>
-      <div class="step"><b data-i18n>3. Запустить</b><span data-i18n>Откройте «Mom's Tool Toys» через Spotlight или Launchpad — дальше всё оттуда.</span></div>
+      <div class="step"><b data-i18n>1. Скачать</b><span data-i18n>Нажмите «Скачать для Mac» и откройте Mom's Tool Toys из Загрузок. Нужна macOS 14 или новее.</span></div>
+      <div class="step"><b data-i18n>2. В «Программы»</b><span data-i18n>Лаунчер предложит переместить себя в «Программы» — нажмите «Переместить».</span></div>
+      <div class="step"><b data-i18n>3. Выбрать программы</b><span data-i18n>Любую можно запустить сразу. Переключатель «В «Программах»» кладёт её в папку «Программы», а «Сохранить копию…» — в любую другую папку, чтобы запускать без лаунчера.</span></div>
     </div>
-<div class="code"><span class="c" data-i18n># скачать</span>
-git clone https://github.com/kitarasenka/moms-tool-toys.git
-cd moms-tool-toys
+    <div class="btns"><a class="btn" href="https://github.com/kitarasenka/moms-tool-toys/releases/latest/download/MomsToolToys.zip" data-i18n>⬇︎ Скачать для Mac</a></div>
+<div class="code"><span class="c" data-i18n># или одной командой в Терминале</span>
+curl -fsSL https://raw.githubusercontent.com/kitarasenka/moms-tool-toys/main/get.sh | bash
 
-<span class="c" data-i18n># собрать и установить всё в /Applications</span>
-./install.sh
-
-<span class="c" data-i18n># запустить</span>
-open -a "Mom's Tool Toys"</div>
+<span class="c" data-i18n># для Wifi ещё нужен Node.js — nodejs.org</span></div>
   </section>
 </div>
 
@@ -1742,7 +1739,7 @@ const TOOLS = [
       [T('История'), timeHistory, T('Цвет столбика — насколько день близок к цели. Наведите на столбик — увидите дату и время.')],
       [T('Настройки'), timeSettings, T('<b>Выберите другую цель</b> или свои цвета — предпросмотр полоски обновится сразу. Внизу — прозрачность плашки.')]]},
   {id: 'launcher', bid: '', name: "Mom's Tool Toys", tag: T('Общий запуск'), blurb: T('Одно окно со всеми инструментами: видно, что уже запущено, ⌘1…⌘9 и ⌘0 — открыть нужный.'),
-    pts: [T('Все инструменты в одном окне'), T('Зелёная кнопка «Запустить» — запустить, синяя «Открыть» — вывести уже запущенное'), T('⌘1…⌘9 и ⌘0 — открыть с клавиатуры'), T('Ссылки на GitHub и Telegram разработчика — в шапке')],
+    pts: [T('Все инструменты в одном окне'), T('Все программы внутри: запускать прямо из лаунчера, положить в «Программы» или сохранить отдельную копию'), T('Зелёная кнопка «Запустить» — запустить, синяя «Открыть» — вывести уже запущенное'), T('⌘1…⌘9 и ⌘0 — открыть с клавиатуры'), T('Ссылки на GitHub и Telegram разработчика — в шапке')],
     secs: [[T('Инструменты'), launcherMain, T('<b>Нажмите «Запустить»</b> — демо переключится на это приложение.')]]},
 ];
 
