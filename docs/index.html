@@ -215,6 +215,8 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center}
 .tmdesk{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:12px;border-radius:12px;background:linear-gradient(135deg,#5b8def,#9b6fd8 55%,#e08aa8)}
 .tmdesk>.muted{color:rgba(255,255,255,.85)}
 .tmp{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:13px;background:rgba(23,23,23,.88);border:1.2px solid;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:grab}
+.tmp{transition:opacity .2s}.tmp:hover{opacity:1!important}
+.lbtn{display:inline-block;padding:3px 10px;border-radius:6px;color:#fff;font-size:12px;font-weight:600;background:var(--ok)}.lbtn.run{background:var(--blue)}
 .tmp button{width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:10px;cursor:pointer;flex:0 0 auto}
 .kbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;background:var(--bar);border-radius:8px;padding:5px 12px;font-size:12.5px;margin-bottom:12px;color:var(--ink2)}
 .kind{font-weight:800;color:var(--ink);padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--blue) 22%,transparent);transition:background .2s}
@@ -1566,7 +1568,7 @@ function deskJournal(p) {
 
 /* ================= Time ================= */
 const TM_STD = ['#7a1027', '#e02b21', '#f7801f', '#f5c72e', '#1a803d'], TM_OVER = '#8f45db';
-const tm = {sec: 4 * 3600 + 47 * 60, run: true, goal: 8, stops: [...TM_STD], over: TM_OVER, awake: 'display', lock: true, idle: false, overlay: true, login: true, fast: false};
+const tm = {sec: 4 * 3600 + 47 * 60, run: true, goal: 8, stops: [...TM_STD], over: TM_OVER, awake: 'display', lock: true, idle: false, overlay: true, opacity: .92, login: true, fast: false};
 const tmHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 /** Цвет полоски для доли цели: 0…1 — по пяти точкам (бордовый → зелёный), больше 1 — переработка. */
 function tmColor(f) {
@@ -1577,7 +1579,7 @@ function tmColor(f) {
 const tmClock = (s, sec = true) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = p2(Math.floor(s / 60) % 60); return sec ? `${h}:${m}:${p2(s % 60)}` : `${h}:${m}`; };
 const tmDur = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? (m ? T('{0} ч {1} мин', h, m) : T('{0} ч', h)) : T('{0} мин', m); };
 const tmBar = (f, h = 10, track = 'var(--track)') => `<div style="height:${h}px;border-radius:${h}px;background:${track};overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.max(f > 0 ? 3 : 0, f * 100))}%;background:${tmColor(f)};border-radius:${h}px;transition:width .4s,background .4s"></div></div>`;
-const tmPlaque = () => { const f = tm.sec / (tm.goal * 3600); return `<div class="tmp" style="border-color:${tm.run ? tmColor(f) : 'rgba(255,255,255,.2)'};filter:saturate(${tm.run ? 1 : .35})"><button id="tmPP" title="${tm.run ? T('Пауза') : T('Продолжить')}">${tm.run ? '❚❚' : '▶'}</button>
+const tmPlaque = () => { const f = tm.sec / (tm.goal * 3600); return `<div class="tmp" title="${T('Под курсором плашка непрозрачная')}" style="opacity:${tm.opacity};border-color:${tm.run ? tmColor(f) : 'rgba(255,255,255,.2)'};filter:saturate(${tm.run ? 1 : .35})"><button id="tmPP" title="${tm.run ? T('Пауза') : T('Продолжить')}">${tm.run ? '❚❚' : '▶'}</button>
   <div style="width:122px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px;font-variant-numeric:tabular-nums">${tmClock(tm.sec)}</b><span style="font-size:10px;opacity:.75">${Math.round(f * 100)} %</span></div>${tmBar(f, 5, 'rgba(255,255,255,.16)')}</div></div>`; };
 function timeToday(p) {
   tools(`<button class="ui-btn" id="tmRun"></button> <button class="ui-btn" id="tmFast"></button>`);
@@ -1636,13 +1638,18 @@ function timeSettings(p) {
         <div class="row" style="flex-wrap:wrap;gap:12px">${names.map((n, i) => `<label class="row" style="gap:6px;font-size:13px"><input type="color" data-i="${i}" value="${tm.stops[i]}">${n}</label>`).join('')}<label class="row" style="gap:6px;font-size:13px"><input type="color" data-i="over" value="${tm.over}">${T('Сверх цели')}</label>
         <button class="ui-btn" id="tmStd">${T('Вернуть стандартные')}</button></div></div>
       <div class="item"><span class="grow">${T('Пока идёт счётчик')}<div class="meta">${T('Как при просмотре видео «картинка в картинке»: пока идёт счётчик, экран не гаснет и Mac не засыпает.')}</div></span><select id="tmAwake"><option value="display">${T('Экран не гаснет')}</option><option value="system">${T('Экран гаснет, Mac не спит')}</option><option value="off">${T('Не мешать сну')}</option></select></div>
-      ${[['lock', T('Пауза, когда экран заблокирован')], ['idle', T('Пауза, если вас нет за Mac'), T('время бездействия не засчитывается')], ['overlay', T('Показывать плашку')], ['login', T('Запускать при входе в систему'), T('включено сразу — счётчик стартует вместе с Mac')]].map(([k, a, m]) => `<label class="item" style="cursor:pointer"><span class="grow">${a}${m ? `<div class="meta">${m}</div>` : ''}</span><input type="checkbox" class="switch" data-k="${k}" ${tm[k] ? 'checked' : ''}></label>`).join('')}</div>`;
+      ${[['lock', T('Пауза, когда экран заблокирован')], ['idle', T('Пауза, если вас нет за Mac'), T('время бездействия не засчитывается')], ['overlay', T('Показывать плашку')], ['login', T('Запускать при входе в систему'), T('включено сразу — счётчик стартует вместе с Mac')]].map(([k, a, m]) => `<label class="item" style="cursor:pointer"><span class="grow">${a}${m ? `<div class="meta">${m}</div>` : ''}</span><input type="checkbox" class="switch" data-k="${k}" ${tm[k] ? 'checked' : ''}></label>`).join('')}
+      <div class="item" style="display:block"><div class="row" style="gap:10px;flex-wrap:wrap"><span class="grow">${T('Прозрачность плашки')}<div class="meta">${T('Под курсором плашка становится непрозрачной — наведите на неё.')}</div></span>
+        <input type="range" id="tmOpacity" min="30" max="100" value="${Math.round(tm.opacity * 100)}" style="width:160px"><b id="tmOpacityV" style="width:44px;text-align:right;font-variant-numeric:tabular-nums">${Math.round(tm.opacity * 100)} %</b></div>
+        <div class="tmdesk" id="tmPreview" style="margin-top:10px">${tmPlaque()}</div></div></div>`;
     $('#tmAwake').value = tm.awake;
     $('#tmAwake').onchange = e => { tm.awake = e.target.value; };
     $$('#tmGoal button').forEach(b => b.onclick = () => { tm.goal = +b.dataset.h; draw(); toast(T('Цель на день — {0}', tmDur(tm.goal * 3600))); });
     $$('input[type=color]', p).forEach(c => c.oninput = () => { if (c.dataset.i === 'over') tm.over = c.value; else tm.stops[+c.dataset.i] = c.value; clearTimeout(c._t); c._t = setTimeout(draw, 250); });
     $('#tmStd').onclick = () => { tm.stops = [...TM_STD]; tm.over = TM_OVER; draw(); };
     $$('input[data-k]', p).forEach(c => c.onchange = () => { tm[c.dataset.k] = c.checked; });
+    $('#tmOpacity').oninput = e => { tm.opacity = e.target.value / 100; $('#tmOpacityV').textContent = `${e.target.value} %`; $('#tmPreview .tmp').style.opacity = tm.opacity; };
+    $('#tmPP').onclick = () => { tm.run = !tm.run; draw(); };
   };
   draw();
 }
@@ -1654,9 +1661,10 @@ function launcherMain(p) {
   const list = TOOLS.filter(t => t.id !== 'launcher');
   const draw = () => {
     p.innerHTML = `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${list.map((t, i) => `<button class="card" data-i="${i}" style="border:0;text-align:left;cursor:pointer;display:flex;gap:10px;align-items:flex-start">
-      <img src="img/${t.id}.png" alt="" style="width:44px;height:44px;border-radius:11px"><div><div style="font-weight:700">${t.name.replace('Mom', '')} <span class="dot ${running.has(t.bid) ? 'on' : ''}" title="${running.has(t.bid) ? T('запущено') : ''}"></span></div><div class="s" style="font-size:12px;color:var(--ink2)">${t.tag}</div>${i < 10 ? `<div class="muted" style="font-size:11px">⌘${(i + 1) % 10}</div>` : ""}</div></button>`).join('')}</div>
-      <p class="row" style="font-size:12.5px;margin:0 0 12px"><a href="https://github.com/kitarasenka/moms-tool-toys">GitHub</a><a href="https://t.me/marstut">${T('Telegram разработчика @marstut')}</a></p><p class="muted" style="font-size:12.5px">${T('Щёлкните по карточке — приложение «запустится», и демо переключится на него.')}</p>`;
-    $$('[data-i]', p).forEach(b => b.onclick = () => { const t = list[b.dataset.i]; running.add(t.bid); draw(); toast(`${T('Открываем {0}…', t.name)}`); later(() => selectTool(t.id), 700); });
+      <img src="img/${t.id}.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;min-width:0"><div style="font-weight:700">${t.name.replace('Mom', '')} <span class="dot ${running.has(t.bid) ? 'on' : ''}" title="${running.has(t.bid) ? T('запущено') : ''}"></span></div><div class="s" style="font-size:12px;color:var(--ink2)">${t.tag}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="muted" style="font-size:11px">${i < 10 ? `⌘${(i + 1) % 10}` : ''}</span><span class="lbtn ${running.has(t.bid) ? 'run' : ''}">${running.has(t.bid) ? T('Открыть') : T('Запустить')}</span></div></div></button>`).join('')}</div>
+      <p class="row" style="font-size:12.5px;margin:0 0 12px"><a href="https://github.com/kitarasenka/moms-tool-toys">GitHub</a><a href="https://t.me/marstut">${T('Telegram разработчика @marstut')}</a></p><p class="muted" style="font-size:12.5px">${T('Зелёная «Запустить» запускает приложение, и демо переключится на него. У уже запущенных кнопка синяя — «Открыть».')}</p>`;
+    $$('[data-i]', p).forEach(b => b.onclick = () => { const t = list[b.dataset.i], was = running.has(t.bid); running.add(t.bid); draw(); toast(was ? T('Открываем {0}…', t.name) : T('Запускаем {0}…', t.name)); later(() => selectTool(t.id), 700); });
   };
   draw();
 }
@@ -1729,13 +1737,13 @@ const TOOLS = [
       [T('Загрузки'), deskDownloads, T('Зелёная метка — похожее приложение уже установлено, и установщик не нужен. <b>«Отметить предложенное»</b> выберет лишнее; дальше — «В Корзину».')],
       [T('Журнал'), deskJournal, T('Всё, что Desktop переложил или отправил в Корзину. <b>«Вернуть»</b> кладёт файл на старое место.')]]},
   {id: 'timemom', bid: 'local.timemom', name: 'Time', tag: T('Время работы'), blurb: T('Маленький счётчик поверх окон: сколько вы сегодня работаете и сколько осталось до цели. Пока он идёт, Mac не засыпает — как при видео «картинка в картинке».'),
-    pts: [T('Плашка-счётчик поверх всех окон, её можно перетащить'), T('Полоска до цели дня: от бордового через красный, оранжевый и жёлтый к тёмно-зелёному'), T('Перевалили за цель — полоска фиолетовая'), T('Пока идёт счёт, Mac не засыпает и экран не гаснет'), T('Пауза при блокировке экрана, сне или если вас нет за Mac'), T('История по дням с графиком и экспортом в CSV'), T('Запускается вместе с Mac')],
-    secs: [[T('Сегодня'), timeToday, T('<b>Нажмите «Перемотать день»</b> — посмотрите, как полоска из бордовой становится тёмно-зелёной, а после цели — фиолетовой.')],
+    pts: [T('Полупрозрачная плашка-счётчик поверх всех окон: под курсором она чёткая, её можно перетащить'), T('Полоска до цели дня: от бордового через красный, оранжевый и жёлтый к тёмно-зелёному'), T('Перевалили за цель — полоска фиолетовая'), T('Пока идёт счёт, Mac не засыпает и экран не гаснет'), T('Пауза при блокировке экрана, сне или если вас нет за Mac'), T('История по дням с графиком и экспортом в CSV'), T('Запускается вместе с Mac')],
+    secs: [[T('Сегодня'), timeToday, T('<b>Нажмите «Перемотать день»</b> — посмотрите, как полоска из бордовой становится тёмно-зелёной, а после цели — фиолетовой. Наведите на плашку — она станет непрозрачной.')],
       [T('История'), timeHistory, T('Цвет столбика — насколько день близок к цели. Наведите на столбик — увидите дату и время.')],
-      [T('Настройки'), timeSettings, T('<b>Выберите другую цель</b> или свои цвета — предпросмотр полоски обновится сразу.')]]},
+      [T('Настройки'), timeSettings, T('<b>Выберите другую цель</b> или свои цвета — предпросмотр полоски обновится сразу. Внизу — прозрачность плашки.')]]},
   {id: 'launcher', bid: '', name: "Mom's Tool Toys", tag: T('Общий запуск'), blurb: T('Одно окно со всеми инструментами: видно, что уже запущено, ⌘1…⌘9 и ⌘0 — открыть нужный.'),
-    pts: [T('Все инструменты в одном окне'), T('Зелёная точка — приложение уже запущено'), T('⌘1…⌘9 и ⌘0 — открыть с клавиатуры'), T('Ссылки на GitHub и Telegram разработчика — в шапке')],
-    secs: [[T('Инструменты'), launcherMain, T('<b>Щёлкните по карточке</b> — демо переключится на это приложение.')]]},
+    pts: [T('Все инструменты в одном окне'), T('Зелёная кнопка «Запустить» — запустить, синяя «Открыть» — вывести уже запущенное'), T('⌘1…⌘9 и ⌘0 — открыть с клавиатуры'), T('Ссылки на GitHub и Telegram разработчика — в шапке')],
+    secs: [[T('Инструменты'), launcherMain, T('<b>Нажмите «Запустить»</b> — демо переключится на это приложение.')]]},
 ];
 
 /* ================= shell ================= */
