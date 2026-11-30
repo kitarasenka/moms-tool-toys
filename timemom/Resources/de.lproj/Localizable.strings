@@ -77,6 +77,10 @@
 "Время бездействия не засчитывается. Тронете мышь или клавиатуру — счётчик продолжит сам." = "Leerlaufzeit wird nicht gezählt. Bewegen Sie Maus oder Tastatur, läuft der Timer von selbst weiter.";
 "Показывать плашку" = "Schwebenden Timer zeigen";
 "Показывать и на паузе" = "Auch pausiert zeigen";
+"Вид" = "Darstellung";
+"Плашка" = "Leiste";
+"Кольцо" = "Ring";
+"Маленькое кольцо заполняется к цели. Наведите курсор — развернётся в плашку, уберёте — снова кольцо." = "Ein kleiner Ring füllt sich bis zum Ziel. Mit dem Mauszeiger darüber wird er zur Leiste, danach wieder zum Ring.";
 "Размер" = "Größe";
 "Секунды" = "Sekunden";
 "Прозрачность" = "Deckkraft";

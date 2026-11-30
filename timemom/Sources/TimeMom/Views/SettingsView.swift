@@ -70,6 +70,14 @@ struct SettingsView: View {
             Section("Плашка поверх окон") {
                 Toggle("Показывать плашку", isOn: $p.showOverlay)
                 Toggle("Показывать и на паузе", isOn: $p.overlayWhenPaused).disabled(!p.showOverlay)
+                Picker("Вид", selection: $p.overlayStyle) {
+                    ForEach(OverlayStyle.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                if p.overlayStyle == .ring {
+                    Text("Маленькое кольцо заполняется к цели. Наведите курсор — развернётся в плашку, уберёте — снова кольцо.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Picker("Размер", selection: $p.overlaySize) {
                     ForEach(OverlaySize.allCases) { Text($0.title).tag($0) }
                 }

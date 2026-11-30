@@ -6,18 +6,16 @@ struct TodayView: View {
 
     var body: some View {
         let p = state.prefs
-        let total = state.todayTotal
-        let f = state.fraction
+        // Всё, кроме больших цифр, — с точностью до минуты: экран не перестраивается каждую секунду.
+        let total = state.todayMinuteTotal
+        let f = state.minuteFraction
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .center, spacing: 18) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: Clock.hms(total, seconds: true))
-                                    .font(.system(size: 54, weight: .bold, design: .rounded).monospacedDigit())
-                                    .foregroundStyle(state.color)
-                                    .contentTransition(.numericText())
+                                LiveClock()
                                 Text("из \(Clock.goal(p.goalHours)) · \(f.formatted(.percent.precision(.fractionLength(0))))")
                                     .font(.title3).foregroundStyle(.secondary)
                             }
@@ -30,7 +28,7 @@ struct TodayView: View {
                                     .padding(.vertical, 6)
                             }
                             .buttonStyle(.borderedProminent)
-                            .tint(state.running ? .gray : state.color)
+                            .tint(state.running ? .gray : state.minuteColor)
                             .controlSize(.large)
                             .keyboardShortcut(.space, modifiers: [])
                         }
@@ -60,17 +58,17 @@ struct TodayView: View {
                             Spacer()
                             Button("Добавить вручную…") { adding = true }.controlSize(.small)
                         }
-                        SessionList(day: state.now)
+                        SessionList(day: state.minute)
                     }
                 }
             }
             .padding(20)
         }
-        .sheet(isPresented: $adding) { AddSessionSheet(day: state.now) }
+        .sheet(isPresented: $adding) { AddSessionSheet(day: state.minute) }
     }
 
     private var firstStart: Date? {
-        let d = state.now
+        let d = state.minute
         return ([state.openStart(on: d)].compactMap { $0 } + state.sessions(on: d).map(\.start)).min()
             .map { max($0, state.calendar.startOfDay(for: d)) }
     }
@@ -111,6 +109,17 @@ struct TodayView: View {
     }
 }
 
+/// Большие цифры с секундами — единственное, что в окне обновляется каждую секунду.
+private struct LiveClock: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        Text(verbatim: Clock.hms(state.todayTotal, seconds: true))
+            .font(.system(size: 54, weight: .bold, design: .rounded).monospacedDigit())
+            .foregroundStyle(state.color)
+    }
+}
+
 /// Отрезки одного дня: время, длительность, удалить.
 struct SessionList: View {
     @Environment(AppState.self) private var state
@@ -129,7 +138,7 @@ struct SessionList: View {
                 row(s.start, s.end, running: false, session: s)
                 Divider()
             }
-            if let o = open { row(o, state.now, running: true, session: nil) }
+            if let o = open { row(o, state.minute, running: true, session: nil) }
         }
         .confirmationDialog("Удалить отрезок?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                             presenting: toDelete) { s in
@@ -143,7 +152,6 @@ struct SessionList: View {
         HStack(spacing: 10) {
             Image(systemName: running ? "record.circle" : "clock")
                 .foregroundStyle(running ? Color.green : .secondary)
-                .symbolEffect(.pulse, isActive: running)
             Text(verbatim: "\(timeText(a)) – \(running ? String(localized: "сейчас") : timeText(b))")
                 .monospacedDigit()
             Spacer()

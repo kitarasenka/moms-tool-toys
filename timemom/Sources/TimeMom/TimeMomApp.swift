@@ -66,9 +66,9 @@ struct MenuBarLabel: View {
     var body: some View {
         // Метка строки меню — картинка и текст; цвет SwiftUI здесь не красит, поэтому состояние — значком.
         HStack(spacing: 3) {
-            Image(systemName: state.running ? (state.fraction > 1 ? "flame" : "timer") : "pause.circle")
+            Image(systemName: state.running ? (state.minuteFraction > 1 ? "flame" : "timer") : "pause.circle")
             if state.prefs.menuBarTime {
-                Text(verbatim: Clock.hms(state.todayTotal, seconds: false)).monospacedDigit()
+                Text(verbatim: Clock.hms(state.todayMinuteTotal, seconds: false)).monospacedDigit()
             }
         }
     }
@@ -80,7 +80,7 @@ struct MenuBarContent: View {
 
     var body: some View {
         let p = state.prefs
-        Text("Сегодня \(Clock.hms(state.todayTotal, seconds: false)) из \(Clock.goal(p.goalHours))")
+        Text("Сегодня \(Clock.hms(state.todayMinuteTotal, seconds: false)) из \(Clock.goal(p.goalHours))")
         if let a = state.autoPaused { Text(a.title) }
         Divider()
         Button(state.running ? String(localized: "Пауза") : String(localized: "Старт")) { state.toggle() }

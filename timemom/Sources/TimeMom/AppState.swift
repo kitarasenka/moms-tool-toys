@@ -47,8 +47,11 @@ final class AppState {
     /// Начало идущего отрезка; nil — счётчик на паузе.
     private(set) var openStart: Date?
     private(set) var autoPaused: AutoPause?
-    /// Текущее время — обновляется раз в секунду, на нём держатся все цифры.
+    /// Текущее время — обновляется раз в секунду. Читать только там, где видны секунды:
+    /// всё, что его читает, перерисовывается каждую секунду.
     private(set) var now = Date()
+    /// То же время, но меняется раз в минуту (и при старте/паузе) — для строки меню, истории, боковой панели.
+    private(set) var minute = Date()
     var saveFailed = false
 
     @ObservationIgnored let store: Store
@@ -104,6 +107,7 @@ final class AppState {
         guard openStart == nil else { return }
         autoPaused = nil
         now = Date()
+        minute = now
         lastTick = now
         openStart = now
         applySleepGuard()
@@ -134,6 +138,8 @@ final class AppState {
     private func closeSegment(at end: Date) {
         guard let s = openStart else { return }
         openStart = nil
+        now = Date()
+        minute = now
         if end.timeIntervalSince(s) >= 1 { sessions.append(Session(start: s, end: end)) }
         applySleepGuard()
     }
@@ -144,24 +150,36 @@ final class AppState {
 
     // MARK: - Подсчёт
 
-    /// Отрезки с идущим (до `now`).
-    var intervals: [(Date, Date)] {
+    /// Отрезки с идущим (до `end`).
+    func intervals(until end: Date) -> [(Date, Date)] {
         var out = sessions.map { ($0.start, $0.end) }
-        if let s = openStart { out.append((s, max(s, now))) }
+        if let s = openStart { out.append((s, max(s, end))) }
         return out
     }
 
+    var intervals: [(Date, Date)] { intervals(until: now) }
+
     /// Вызывается каждую секунду (плашка, строка меню) — границы дня считаем один раз, дальше простая арифметика.
-    func total(on day: Date) -> TimeInterval {
+    func total(on day: Date, until end: Date) -> TimeInterval {
         let d0 = calendar.startOfDay(for: day)
         guard let d1 = calendar.date(byAdding: .day, value: 1, to: d0) else { return 0 }
-        return intervals.reduce(0) { $0 + max(0, min($1.1, d1).timeIntervalSince(max($1.0, d0))) }
+        var sum: TimeInterval = 0
+        for s in sessions where s.end > d0 && s.start < d1 {
+            sum += min(s.end, d1).timeIntervalSince(max(s.start, d0))
+        }
+        if let s = openStart { sum += max(0, min(max(s, end), d1).timeIntervalSince(max(s, d0))) }
+        return sum
     }
 
-    var todayTotal: TimeInterval { total(on: now) }
+    /// Сегодня с точностью до секунды (перерисовка раз в секунду).
+    var todayTotal: TimeInterval { total(on: now, until: now) }
+    /// Сегодня с точностью до минуты (перерисовка раз в минуту).
+    var todayMinuteTotal: TimeInterval { total(on: minute, until: minute) }
     var goal: TimeInterval { max(prefs.goalHours, 0.5) * 3600 }
     var fraction: Double { todayTotal / goal }
+    var minuteFraction: Double { todayMinuteTotal / goal }
     var color: Color { prefs.palette.color(fraction) }
+    var minuteColor: Color { prefs.palette.color(minuteFraction) }
 
     /// Отрезки, задевающие день (идущий — с концом «сейчас»), по времени.
     func sessions(on day: Date) -> [Session] {
@@ -175,13 +193,13 @@ final class AppState {
         guard let s = openStart else { return nil }
         let d0 = calendar.startOfDay(for: day)
         let d1 = calendar.date(byAdding: .day, value: 1, to: d0) ?? d0
-        return now > d0 && s < d1 ? s : nil
+        return minute > d0 && s < d1 ? s : nil
     }
 
     /// Итоги последних `count` дней (включая сегодня и дни без работы).
     func days(_ count: Int) -> [(day: Date, seconds: TimeInterval)] {
-        let totals = Days.totals(intervals, calendar: calendar)
-        return Days.last(count, until: now, calendar: calendar).map { ($0, totals[$0] ?? 0) }
+        let totals = Days.totals(intervals(until: minute), calendar: calendar)
+        return Days.last(count, until: minute, calendar: calendar).map { ($0, totals[$0] ?? 0) }
     }
 
     /// Самый ранний день с записями.
@@ -228,6 +246,7 @@ final class AppState {
         }
         lastTick = t
         now = t
+        if Int(t.timeIntervalSince1970 / 60) != Int(minute.timeIntervalSince1970 / 60) { minute = t }
 
         if !demo && prefs.idlePause {
             let idle = Idle.seconds

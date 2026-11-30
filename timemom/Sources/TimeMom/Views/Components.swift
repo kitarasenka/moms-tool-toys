@@ -41,7 +41,6 @@ struct ProgressBar: View {
             }
         }
         .frame(height: height)
-        .animation(.easeInOut(duration: 0.4), value: palette.rgb(fraction))
     }
 }
 
@@ -73,7 +72,6 @@ struct ScaleBar: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.primary)
                         .offset(x: min(max(x - 5.5, 0), w - 11), y: -3)
-                        .animation(.easeInOut(duration: 0.4), value: x)
                 }
             }
             .frame(height: 26)

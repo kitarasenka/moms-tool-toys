@@ -77,6 +77,10 @@
 "Время бездействия не засчитывается. Тронете мышь или клавиатуру — счётчик продолжит сам." = "Le temps d’inactivité n’est pas compté. Touchez la souris ou le clavier et le compteur reprend tout seul.";
 "Показывать плашку" = "Afficher le compteur flottant";
 "Показывать и на паузе" = "L’afficher aussi en pause";
+"Вид" = "Style";
+"Плашка" = "Bandeau";
+"Кольцо" = "Anneau";
+"Маленькое кольцо заполняется к цели. Наведите курсор — развернётся в плашку, уберёте — снова кольцо." = "Un petit anneau se remplit jusqu’à l’objectif. Survolez-le pour l’agrandir en bandeau ; éloignez le curseur et il redevient un anneau.";
 "Размер" = "Taille";
 "Секунды" = "Secondes";
 "Прозрачность" = "Opacité";

@@ -43,9 +43,9 @@ struct StatusCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: state.running ? "timer" : "pause.circle")
-                    .font(.system(size: 20)).foregroundStyle(state.running ? state.color : .secondary)
+                    .font(.system(size: 20)).foregroundStyle(state.running ? state.minuteColor : .secondary)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: Clock.hms(state.todayTotal, seconds: false))
+                    Text(verbatim: Clock.hms(state.todayMinuteTotal, seconds: false))
                         .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
                     Text("из \(Clock.goal(p.goalHours))").font(.caption2).foregroundStyle(.secondary)
                 }
@@ -54,7 +54,7 @@ struct StatusCard: View {
                     .buttonStyle(.borderless)
                     .help(state.running ? String(localized: "Пауза") : String(localized: "Продолжить"))
             }
-            ProgressBar(fraction: state.fraction, palette: p.palette, height: 6)
+            ProgressBar(fraction: state.minuteFraction, palette: p.palette, height: 6)
             if state.demo {
                 Label("Демо: выдуманные данные", systemImage: "theatermasks").font(.caption).foregroundStyle(.secondary)
             }

@@ -77,6 +77,20 @@ enum KeepAwake: String, CaseIterable, Identifiable {
     }
 }
 
+/// Вид плашки: полная или минимальное кольцо, которое разворачивается в плашку под курсором.
+enum OverlayStyle: String, CaseIterable, Identifiable {
+    case plaque, ring
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .plaque: String(localized: "Плашка")
+        case .ring: String(localized: "Кольцо")
+        }
+    }
+}
+
 enum OverlaySize: String, CaseIterable, Identifiable {
     case small, medium, large
 
@@ -110,6 +124,7 @@ final class Preferences {
     var idleMinutes: Int { didSet { defaults?.set(idleMinutes, forKey: "idleMinutes") } }
     var showOverlay: Bool { didSet { defaults?.set(showOverlay, forKey: "showOverlay") } }
     var overlayWhenPaused: Bool { didSet { defaults?.set(overlayWhenPaused, forKey: "overlayWhenPaused") } }
+    var overlayStyle: OverlayStyle { didSet { defaults?.set(overlayStyle.rawValue, forKey: "overlayStyle") } }
     var overlaySize: OverlaySize { didSet { defaults?.set(overlaySize.rawValue, forKey: "overlaySize") } }
     var overlaySeconds: Bool { didSet { defaults?.set(overlaySeconds, forKey: "overlaySeconds") } }
     var overlayOpacity: Double { didSet { defaults?.set(overlayOpacity, forKey: "overlayOpacity") } }
@@ -142,6 +157,7 @@ final class Preferences {
         idleMinutes = (d?.object(forKey: "idleMinutes") as? Int).map { min(max($0, 1), 120) } ?? 15
         showOverlay = bool("showOverlay", true)
         overlayWhenPaused = bool("overlayWhenPaused", true)
+        overlayStyle = d?.string(forKey: "overlayStyle").flatMap(OverlayStyle.init(rawValue:)) ?? .plaque
         overlaySize = d?.string(forKey: "overlaySize").flatMap(OverlaySize.init(rawValue:)) ?? .medium
         overlaySeconds = bool("overlaySeconds", true)
         overlayOpacity = (d?.object(forKey: "overlayOpacity") as? Double).map { min(max($0, 0.3), 1) } ?? 0.92
