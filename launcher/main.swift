@@ -250,8 +250,9 @@ struct ToolRow: View {
 
       Spacer(minLength: 8)
 
-      Button(text(running ? "Показать" : "Открыть")) { store.open(tool) }
+      Button(text(running ? "Открыть" : "Запустить")) { store.open(tool) }
         .buttonStyle(.borderedProminent)
+        .tint(running ? .blue : .green)
         .controlSize(.large)
         .disabled(!installed)
         .modifier(ToolShortcut(key: shortcutKey(index)))
