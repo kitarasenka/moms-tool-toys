@@ -1,15 +1,16 @@
-# Собирает все приложения на macOS-машине GitHub и выкладывает MomsToolToys.zip в Releases —
-# его ставит get.sh одной командой. Запуск:
+# Собирает все приложения на macOS-машине GitHub и выкладывает в Releases MomsToolToys.zip — лаунчер со
+# всеми программами внутри: на него ведут кнопки «Скачать» в README и на сайте, его же ставит get.sh. Запуск:
 #   • тег:    git tag v0.2.0 && git push origin v0.2.0
 #   • кнопка: Actions → Release → Run workflow (с версией — релиз; без версии — только архив в артефактах)
 #
 # Подпись и нотаризация включаются сами, когда заданы секреты (Settings → Secrets and variables → Actions):
-#   DEVELOPER_ID_P12           сертификат «Developer ID Application» с ключом, .p12 в base64 (base64 -i id.p12 | pbcopy)
+#   DEVELOPER_ID_P12           сертификат «Developer ID Application» с ключом, .p12 в base64: base64 -i id.p12 | pbcopy
 #   DEVELOPER_ID_P12_PASSWORD  пароль от .p12
 #   NOTARY_APPLE_ID            Apple ID аккаунта разработчика
 #   NOTARY_TEAM_ID             Team ID (10 символов, developer.apple.com → Membership)
 #   NOTARY_PASSWORD            пароль приложения с account.apple.com
-# Без секретов сборка подписывается ad-hoc — get.sh её ставит, но скачанную браузером macOS не откроет.
+# Без секретов сборка подписывается ad-hoc: get.sh её ставит, а скачанный браузером лаунчер macOS откроет
+# только через «Системные настройки → Конфиденциальность и безопасность → Всё равно открыть».
 name: Release
 
 on:
@@ -74,7 +75,7 @@ jobs:
           name: MomsToolToys
           path: |
             dist/MomsToolToys.zip
-            dist/MomsToolToys.zip.sha256
+            dist/SHA256SUMS
 
       - name: GitHub Release
         if: env.VERSION != ''
@@ -83,9 +84,9 @@ jobs:
         run: |
           TAG="$VERSION"; [[ "$TAG" == v* ]] || TAG="v$TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/MomsToolToys.zip dist/MomsToolToys.zip.sha256 --clobber
+            gh release upload "$TAG" dist/MomsToolToys.zip dist/SHA256SUMS --clobber
           else
-            gh release create "$TAG" dist/MomsToolToys.zip dist/MomsToolToys.zip.sha256 \
+            gh release create "$TAG" dist/MomsToolToys.zip dist/SHA256SUMS \
               --target "$GITHUB_SHA" --title "Mom's Tool Toys $TAG" --generate-notes
           fi
 

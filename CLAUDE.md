@@ -26,10 +26,13 @@ One repo, independent macOS tools — no shared code, each builds on its own:
   `local.desktopmom`, `local.timemom` — PerfMom kept its pre-rename id so settings and the
   System Events permission survive) — adding a tool = new entry there +
   its icon copied in `launcher/install.sh`. Root `./install.sh` installs all of them into /Applications.
-  Releases: `scripts/release.sh` (CI: `.github/workflows/release.yml`) builds all of them universal into
-  `dist/MomsToolToys.zip`, signs Developer ID + notarizes when a cert/secrets exist (else ad-hoc); `get.sh` installs
-  the latest release by one `curl … | bash`. A new tool must be added to the lists in both `install.sh` and
-  `scripts/release.sh`. Build scripts honor `MOM_UNIVERSAL=1` (arm64+x86_64) and `MOM_RELEASE=1` (no local cert).
+  Releases: `scripts/release.sh` (CI: `.github/workflows/release.yml`) builds all of them universal, embeds the
+  tools in `Mom's Tool Toys.app/Contents/Helpers`, signs inside-out (Developer ID + one notarization when a
+  cert/secrets exist, else ad-hoc) → `dist/MomsToolToys.zip` with just the launcher. The launcher runs embedded
+  tools directly, copies them into /Applications by a per-tool switch (removal → Trash, only when an embedded copy
+  exists), saves standalone copies anywhere, offers «Обновить» for older copies and to move itself into /Applications.
+  `get.sh` installs that launcher by one `curl … | bash`. A new tool goes into `tools` (with its `app` name), both
+  `install.sh` and `scripts/release.sh`. Build scripts honor `MOM_UNIVERSAL=1` (arm64+x86_64) and `MOM_RELEASE=1` (no local cert).
 
 `docs/` — лендинг для GitHub Pages (`docs/index.html`, один файл без зависимостей; интерактивные демо-окна
 на выдуманных данных, иконки в `docs/img/` — копии 256 px). Новый инструмент или раздел — добавить его в `TOOLS` там же.

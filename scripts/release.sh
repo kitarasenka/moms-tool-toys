@@ -1,7 +1,9 @@
 #!/bin/bash
-# Релиз: собирает все инструменты и лаунчер (arm64 + x86_64) в dist/MomsToolToys/, подписывает их
-# сертификатом Developer ID и нотаризует, если есть чем, и упаковывает dist/MomsToolToys.zip —
-# этот архив скачивает и ставит ./get.sh. На GitHub его собирает .github/workflows/release.yml.
+# Релиз: собирает все инструменты и лаунчер (arm64 + x86_64), кладёт инструменты внутрь лаунчера
+# (Mom's Tool Toys.app/Contents/Helpers — оттуда лаунчер их запускает, ставит в «Программы» и сохраняет
+# копии), подписывает Developer ID и нотаризует, если есть чем, и упаковывает dist/MomsToolToys.zip —
+# на него ведут кнопки «Скачать» в README и на сайте, его же ставит ./get.sh одной командой.
+# На GitHub всё это собирает .github/workflows/release.yml.
 #
 #   scripts/release.sh            подпись: MOM_SIGN_ID или первый «Developer ID Application» в связке
 #                                 ключей; если сертификата нет — ad-hoc (работает, но без нотаризации)
@@ -15,7 +17,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
-STAGE="$DIST/MomsToolToys"
+LAUNCHER="$DIST/Mom's Tool Toys.app"
+TOOLS="$LAUNCHER/Contents/Helpers"
 ZIP="$DIST/MomsToolToys.zip"
 
 export MOM_RELEASE=1   # keymom/clipmom: без локального сертификата, подпись ниже
@@ -24,13 +27,17 @@ if [[ "${1:-}" == --native ]]; then unset MOM_UNIVERSAL; else export MOM_UNIVERS
 step() { printf '\n▸ %s\n' "$*"; }
 
 rm -rf "$DIST"
-mkdir -p "$STAGE"
+mkdir -p "$DIST"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # ---------- Сборка ----------
+step "Mom's Tool Toys"
+"$ROOT/launcher/install.sh" --out "$DIST"
+mkdir -p "$TOOLS"
+
 step WifiMom
-"$ROOT/wifimom/app/install.sh" --out "$STAGE"
+"$ROOT/wifimom/app/install.sh" --out "$TOOLS"
 
 for spec in perfmom:PerfMom cleanermom:CleanerMom diskmom:DiskMom privacymom:PrivacyMom \
             batterymom:BatteryMom clipmom:ClipMom helpmom:HelpMom safetymom:SafetyMom \
@@ -38,18 +45,17 @@ for spec in perfmom:PerfMom cleanermom:CleanerMom diskmom:DiskMom privacymom:Pri
   dir="${spec%%:*}" app="${spec#*:}"
   step "$app"
   "$ROOT/$dir/Scripts/build_app.sh"
-  ditto "$ROOT/$dir/build/$app.app" "$STAGE/$app.app"
+  ditto "$ROOT/$dir/build/$app.app" "$TOOLS/$app.app"
 done
 
-step "Mom's Tool Toys"
-"$ROOT/launcher/install.sh" --out "$STAGE"
+ALL_APPS=("$TOOLS"/*.app "$LAUNCHER")
 
 # ---------- Версия ----------
 if [[ -n "${MOM_VERSION:-}" ]]; then
   V="${MOM_VERSION#v}"
   [[ "$V" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "✗ Версия должна быть вида 1.2.3: $MOM_VERSION" >&2; exit 2; }
   step "Версия $V"
-  for app in "$STAGE"/*.app; do
+  for app in "${ALL_APPS[@]}"; do
     plist="$app/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" "$plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" "$plist" 2>/dev/null \
@@ -89,9 +95,18 @@ sign_app() {
 }
 
 if [[ -n "$ID" ]]; then step "Подпись: $ID"; else step "Подпись: ad-hoc (сертификата Developer ID нет)"; fi
-for app in "$STAGE"/*.app; do sign_app "$app"; done
+# Изнутри наружу: сначала инструменты, потом лаунчер — его подпись запечатывает уже подписанные вложенные.
+for app in "$TOOLS"/*.app; do sign_app "$app"; done
+sign_app "$LAUNCHER"
+codesign --verify --strict --deep "$LAUNCHER"
+
+# ---------- Архив ----------
+step "Архив"
+ditto -c -k --keepParent "$LAUNCHER" "$ZIP"
 
 # ---------- Нотаризация ----------
+# Один раз на весь лаунчер: билет выдаётся и на вложенные программы, так что их копии в «Программах»
+# тоже нотаризованы.
 NOTARIZED=no
 if [[ -n "${MOM_NOTARY_PROFILE:-}" ]]; then
   NOTARY=(--keychain-profile "$MOM_NOTARY_PROFILE")
@@ -102,8 +117,7 @@ else
 fi
 if [[ -n "$ID" && -n "${NOTARY[*]-}" ]]; then
   step "Нотаризация (обычно 2–10 минут)…"
-  ditto -c -k --keepParent "$STAGE" "$TMP/notarize.zip"
-  result="$(xcrun notarytool submit "$TMP/notarize.zip" "${NOTARY[@]}" --wait --output-format json)"
+  result="$(xcrun notarytool submit "$ZIP" "${NOTARY[@]}" --wait --output-format json)"
   status="$(plutil -extract status raw -o - - <<<"$result" 2>/dev/null || true)"
   if [[ "$status" != Accepted ]]; then
     echo "$result" >&2
@@ -112,17 +126,17 @@ if [[ -n "$ID" && -n "${NOTARY[*]-}" ]]; then
     echo "✗ Нотаризация не прошла: ${status:-ошибка}" >&2
     exit 1
   fi
-  for app in "$STAGE"/*.app; do xcrun stapler staple -q "$app"; done
+  # Билет — внутрь лаунчера, чтобы Gatekeeper проверял его и без интернета; архив пересобираем.
+  xcrun stapler staple -q "$LAUNCHER"
+  rm -f "$ZIP"
+  ditto -c -k --keepParent "$LAUNCHER" "$ZIP"
   NOTARIZED=yes
 elif [[ -n "$ID" ]]; then
   echo "  (нотаризация пропущена: нет MOM_NOTARY_PROFILE или NOTARY_*)"
 fi
 
-# ---------- Архив ----------
-step "Архив"
-ditto -c -k --keepParent "$STAGE" "$ZIP"
-(cd "$DIST" && shasum -a 256 "$(basename "$ZIP")" > "$(basename "$ZIP").sha256")
+(cd "$DIST" && shasum -a 256 "$(basename "$ZIP")" > SHA256SUMS)
 
 echo
-echo "✓ $ZIP ($(du -h "$ZIP" | cut -f1 | tr -d ' '), приложений: $(ls -d "$STAGE"/*.app | wc -l | tr -d ' '))"
+echo "✓ $ZIP ($(du -h "$ZIP" | cut -f1 | tr -d ' '), программ внутри лаунчера: $(ls -d "$TOOLS"/*.app | wc -l | tr -d ' '))"
 echo "  подпись: ${ID:-ad-hoc}; нотаризация: $NOTARIZED"
