@@ -43,7 +43,8 @@ launcher/install.sh             # Mom's Tool Toys.app → /Applications
 
 ### Подпись Developer ID и нотаризация
 
-Включаются сами, когда в Settings → Secrets and variables → Actions заданы секреты:
+Включаются сами, когда в Settings → Secrets and variables → Actions заданы секреты. Проще всего загрузить их
+скриптом `scripts/set-signing-secrets.sh <файл.p12>` — он проверит сертификат и пароли и сам вызовет `gh secret set`:
 
 | Секрет | Что это |
 |---|---|
